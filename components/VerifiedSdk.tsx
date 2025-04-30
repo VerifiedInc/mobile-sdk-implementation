@@ -1,0 +1,268 @@
+import React, { useRef, useState, useEffect, forwardRef } from 'react';
+import { View, StyleSheet, ActivityIndicator, Platform, Text } from 'react-native';
+import { WebView } from 'react-native-webview';
+
+// Constants for Verified service
+const VERIFIED_ORIGINS = {
+  local: 'http://localhost:3070',
+  development: 'https://1-click.dev-verifiedinc.com',
+  staging: 'https://1-click.staging-verifiedinc.com',
+  sandbox: 'https://1-click.sandbox-verifiedinc.com',
+  production: 'https://1-click.verified.inc',
+};
+
+const EVENT_SOURCE = 'Verified.Client';
+
+const EVENT_TYPES = {
+  VIEWPORT_READY: 'VERIFIED_CLIENT_SDK_VIEWPORT_READY',
+  VIEWPORT_RESIZE: 'VERIFIED_CLIENT_SDK_VIEWPORT_RESIZE',
+  USER_OPTED_OUT: 'VERIFIED_CLIENT_SDK_USER_OPTED_OUT',
+  FORM_SUBMISSION: 'VERIFIED_CLIENT_SDK_FORM_SUBMISSION',
+  FORM_SUBMISSION_ERROR: 'VERIFIED_CLIENT_SDK_FORM_SUBMISSION_ERROR',
+  INVALID_SESSION_KEY: 'VERIFIED_CLIENT_SDK_INVALID_SESSION_KEY',
+  SESSION_TIMEOUT: 'VERIFIED_CLIENT_SDK_SESSION_TIMEOUT',
+};
+
+const RESULT_TYPES = {
+  USER_SHARED_CREDENTIALS: 'USER_SHARED_CREDENTIALS',
+  USER_OPTED_OUT: 'USER_OPTED_OUT',
+};
+
+const ERROR_REASONS = {
+  SESSION_TIMEOUT: 'SESSION_TIMEOUT',
+  INVALID_SESSION_KEY: 'INVALID_SESSION_KEY',
+  SHARE_CREDENTIALS_ERROR: 'SHARE_CREDENTIALS_ERROR',
+};
+
+// Define the props interface
+interface VerifiedSdkProps {
+  sessionKey?: string;
+  environment?: 'local' | 'development' | 'staging' | 'sandbox' | 'production';
+  onResult?: (result: any) => void;
+  onError?: (error: any) => void;
+  style?: any;
+  isLoading?: boolean;
+  error?: Error | null;
+}
+
+const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(({
+  sessionKey,
+  environment = 'local',
+  onResult,
+  onError,
+  style,
+  isLoading = false,
+  error = null,
+}, ref) => {
+  // No need for a ref since it's causing warnings
+  const [loading, setLoading] = useState(true);
+  
+  // Build the URL for the Verified service
+  const origin = VERIFIED_ORIGINS[environment] || VERIFIED_ORIGINS.production;
+  
+  // Only construct the URL if we have a valid session key
+  let urlString = '';
+  if (sessionKey) {
+    const url = new URL(`${origin}/sdk/client`);
+    url.searchParams.append('sessionKey', sessionKey);
+    console.log('urlString', url.toString());
+    urlString = url.toString();
+  }
+  
+  // This script will be injected into the WebView to handle communication
+  const injectedJavaScript = `
+    (function() {
+      // Set up message listener to communicate with React Native
+      window.addEventListener('message', function(event) {
+        // Validate the source
+        if (event.data && event.data.source === '${EVENT_SOURCE}') {
+          // Post the message back to React Native
+          window.ReactNativeWebView.postMessage(JSON.stringify(event.data));
+        }
+      });
+      
+      // Notify that the script has been injected
+      true;
+    })();
+  `;
+  
+  // Handle messages from the WebView
+  const handleMessage = (event: any) => {
+    try {
+      const message = JSON.parse(event.nativeEvent.data);
+      
+      if (message.source !== EVENT_SOURCE) {
+        return;
+      }
+      
+      // Handle different event types
+      switch (message.type) {
+        case EVENT_TYPES.USER_OPTED_OUT:
+          onResult && onResult({ type: RESULT_TYPES.USER_OPTED_OUT });
+          break;
+          
+        case EVENT_TYPES.FORM_SUBMISSION:
+          onResult && onResult({
+            type: RESULT_TYPES.USER_SHARED_CREDENTIALS,
+            identityUuid: message.data?.identityUuid,
+          });
+          break;
+          
+        case EVENT_TYPES.FORM_SUBMISSION_ERROR:
+          onError && onError({ reason: ERROR_REASONS.SHARE_CREDENTIALS_ERROR });
+          break;
+          
+        case EVENT_TYPES.INVALID_SESSION_KEY:
+          onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
+          break;
+          
+        case EVENT_TYPES.SESSION_TIMEOUT:
+          onError && onError({ reason: ERROR_REASONS.SESSION_TIMEOUT });
+          break;
+          
+        // Handle viewport events if needed
+        case EVENT_TYPES.VIEWPORT_READY:
+        case EVENT_TYPES.VIEWPORT_RESIZE:
+          // These could be used to adjust the WebView size if needed
+          break;
+      }
+    } catch (error) {
+      console.error('Error parsing message from WebView:', error);
+    }
+  };
+  
+  // Handle WebView load end
+  const handleLoadEnd = () => {
+    setLoading(false);
+  };
+  
+  // Define all hooks first, before any conditional returns
+  // This ensures hooks are always called in the same order
+  useEffect(() => {
+    console.log('VerifiedSdk useEffect', sessionKey, error);
+    if (!sessionKey || typeof sessionKey !== 'string') {
+      console.error('Invalid session key:', sessionKey);
+      onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
+    }
+    
+    if (error) {
+      console.error('Error:', error);
+      onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
+    }
+
+  }, [sessionKey, error, onError]);
+  
+  // Now handle conditional rendering after all hooks are defined
+  // Handle loading state
+  if (isLoading) {
+    return (
+      <View style={[styles.container, styles.loadingContainer, style]}>
+        <ActivityIndicator size="large" color="#0000ff" />
+        <Text style={styles.loadingText}>Initializing Verified SDK...</Text>
+      </View>
+    );
+  }
+
+  // Handle error state
+  if (error) {
+    return (
+      <View style={[styles.container, styles.errorContainer, style]}>
+        <Text style={styles.errorText}>Error: {error.message}</Text>
+      </View>
+    );
+  }
+  
+  // Return early if no session key is provided
+  if (!sessionKey || typeof sessionKey !== 'string') {
+    return (
+      <View style={[styles.container, styles.errorContainer, style]}>
+        <Text style={styles.errorText}>Error: Invalid session key</Text>
+      </View>
+    );
+  }
+  
+  // Set user agent based on platform
+  const userAgent = Platform.select({
+    ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+    android: 'Mozilla/5.0 (Linux; Android 10; Android SDK built for x86) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.120 Mobile Safari/537.36',
+    default: undefined,
+  });
+  
+  return (
+    <View style={[styles.container, style]}>
+      <WebView
+        source={{ uri: urlString }}
+        style={styles.webview}
+        originWhitelist={['*']}
+        javaScriptEnabled={true}
+        domStorageEnabled={true}
+        injectedJavaScript={injectedJavaScript}
+        onMessage={handleMessage}
+        onLoadEnd={handleLoadEnd}
+        userAgent={userAgent}
+        // Security settings
+        allowsInlineMediaPlayback={true}
+        mediaPlaybackRequiresUserAction={true}
+        // iOS specific props
+        allowsBackForwardNavigationGestures={false}
+        // Android specific props
+        allowFileAccess={false}
+        allowUniversalAccessFromFileURLs={false}
+        allowFileAccessFromFileURLs={false}
+        // Prevent navigation away from the Verified service
+        onShouldStartLoadWithRequest={(request) => {
+          // Allow the initial load and same-origin navigation
+          const requestUrl = new URL(request.url);
+          return requestUrl.origin === origin || request.url === urlString;
+        }}
+      />
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  container: {
+    width: '100%',
+    height: 326, // Minimum height as in the web SDK
+    maxWidth: 396, // Maximum width as in the web SDK
+    alignSelf: 'center',
+    position: 'relative',
+    backgroundColor: 'white',
+    borderRadius: 8,
+    overflow: 'hidden',
+    marginVertical: 16,
+  },
+  webview: {
+    flex: 1,
+    backgroundColor: 'white',
+  },
+  loadingContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'white',
+    zIndex: 1,
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 14,
+    color: '#666',
+  },
+  errorContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#ffebee',
+  },
+  errorText: {
+    color: '#d32f2f',
+    textAlign: 'center',
+    padding: 16,
+    fontSize: 14,
+  },
+});
+
+export default VerifiedSdk;
