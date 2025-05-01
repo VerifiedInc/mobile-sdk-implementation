@@ -1,14 +1,15 @@
-import React, { useRef, useState, useEffect, forwardRef } from 'react';
+import React, { useRef, useState, useEffect, forwardRef, useLayoutEffect } from 'react';
 import { View, StyleSheet, ActivityIndicator, Platform, Text } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 // Constants for Verified service
 const VERIFIED_ORIGINS = {
   local: 'http://localhost:3070',
-  development: 'https://1-click.dev-verifiedinc.com',
+  dev: 'https://1-click.dev-verifiedinc.com', // Alias for development
   staging: 'https://1-click.staging-verifiedinc.com',
   sandbox: 'https://1-click.sandbox-verifiedinc.com',
   production: 'https://1-click.verified.inc',
+  custom: '', // Will be overridden with customUrl
 };
 
 const EVENT_SOURCE = 'Verified.Client';
@@ -37,7 +38,8 @@ const ERROR_REASONS = {
 // Define the props interface
 interface VerifiedSdkProps {
   sessionKey?: string;
-  environment?: 'local' | 'development' | 'staging' | 'sandbox' | 'production';
+  environment?: 'local' | 'dev' | 'staging' | 'sandbox' | 'production' | 'custom';
+  customUrl?: string; // Add customUrl prop
   onResult?: (result: any) => void;
   onError?: (error: any) => void;
   style?: any;
@@ -45,32 +47,75 @@ interface VerifiedSdkProps {
   error?: Error | null;
 }
 
-const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(({
-  sessionKey,
-  environment = 'local',
-  onResult,
-  onError,
-  style,
-  isLoading = false,
-  error = null,
-}, ref) => {
-  // No need for a ref since it's causing warnings
-  const [loading, setLoading] = useState(true);
-  
-  // Build the URL for the Verified service
-  const origin = VERIFIED_ORIGINS[environment] || VERIFIED_ORIGINS.production;
-  
-  // Only construct the URL if we have a valid session key
-  let urlString = '';
-  if (sessionKey) {
-    const url = new URL(`${origin}/sdk/client`);
-    url.searchParams.append('sessionKey', sessionKey);
-    console.log('urlString', url.toString());
-    urlString = url.toString();
-  }
-  
-  // This script will be injected into the WebView to handle communication
-  const injectedJavaScript = `
+// Define a default height for the container
+const DEFAULT_CONTAINER_HEIGHT = 326; // Minimum height as in the web SDK
+
+const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(
+  (
+    {
+      sessionKey,
+      environment = 'local',
+      customUrl,
+      onResult,
+      onError,
+      style,
+      isLoading = false,
+      error = null,
+    },
+    ref
+  ) => {
+    // Use refs for height management to avoid re-renders
+    const webViewContainerRef = useRef<View>(null);
+    const [loading, setLoading] = useState(true);
+    // Keep initial height in state for first render, but don't update it later
+    const [initialHeight] = useState(DEFAULT_CONTAINER_HEIGHT);
+    // Use a ref to track current height without causing re-renders
+    const heightRef = useRef(DEFAULT_CONTAINER_HEIGHT);
+
+    // Build the URL for the Verified service
+    let origin;
+
+    // Use customUrl when environment is 'custom' or when customUrl is provided
+    if (environment === 'custom' && customUrl) {
+      // Strip any trailing slashes from customUrl
+      origin = customUrl.replace(/\/$/, '');
+    } else {
+      origin = VERIFIED_ORIGINS[environment] || VERIFIED_ORIGINS.production;
+    }
+
+    console.log('Environment:', environment);
+    console.log('Origin:', origin);
+    console.log('Custom URL:', customUrl);
+
+    // Always log values for debugging purposes
+    console.log('SessionKey available:', !!sessionKey);
+
+    // Construct the URL if possible, even with incomplete data for debugging
+    let urlString = '';
+    try {
+      if (origin) {
+        const url = new URL(`${origin}/sdk/client`);
+        if (sessionKey) {
+          url.searchParams.append('sessionKey', sessionKey);
+        } else {
+          console.log('Warning: No session key provided');
+        }
+        urlString = url.toString();
+        console.log('SDK URL:', urlString);
+      } else {
+        console.log('Error: No valid origin to build URL');
+      }
+    } catch (e) {
+      console.error('Error building URL:', e);
+    }
+
+    // Log validation state
+    if (!sessionKey || !origin) {
+      console.log('Missing required props:', !sessionKey ? 'sessionKey' : 'valid origin');
+    }
+
+    // This script will be injected into the WebView to handle communication
+    const injectedJavaScript = `
     (function() {
       // Set up message listener to communicate with React Native
       window.addEventListener('message', function(event) {
@@ -85,145 +130,173 @@ const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(({
       true;
     })();
   `;
-  
-  // Handle messages from the WebView
-  const handleMessage = (event: any) => {
-    try {
-      const message = JSON.parse(event.nativeEvent.data);
-      
-      if (message.source !== EVENT_SOURCE) {
-        return;
+
+    // Handle messages from the WebView
+    const handleMessage = (event: any) => {
+      try {
+        const message = JSON.parse(event.nativeEvent.data);
+
+        if (message.source !== EVENT_SOURCE) {
+          return;
+        }
+
+        // Handle different event types
+        switch (message.type) {
+          case EVENT_TYPES.USER_OPTED_OUT:
+            onResult && onResult({ type: RESULT_TYPES.USER_OPTED_OUT });
+            break;
+
+          case EVENT_TYPES.FORM_SUBMISSION:
+            onResult &&
+              onResult({
+                type: RESULT_TYPES.USER_SHARED_CREDENTIALS,
+                identityUuid: message.data?.identityUuid,
+              });
+            break;
+
+          case EVENT_TYPES.FORM_SUBMISSION_ERROR:
+            onError && onError({ reason: ERROR_REASONS.SHARE_CREDENTIALS_ERROR });
+            break;
+
+          case EVENT_TYPES.INVALID_SESSION_KEY:
+            onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
+            break;
+
+          case EVENT_TYPES.SESSION_TIMEOUT:
+            onError && onError({ reason: ERROR_REASONS.SESSION_TIMEOUT });
+            break;
+
+          // Handle viewport events if needed
+          case EVENT_TYPES.VIEWPORT_READY:
+          case EVENT_TYPES.VIEWPORT_RESIZE:
+            console.log('Viewport event:', message.type, message.data);
+            const newHeight = message.data?.height;
+            if (newHeight) {
+              onViewportResize && onViewportResize(newHeight);
+            }
+            break;
+        }
+      } catch (error) {
+        console.error('Error parsing message from WebView:', error);
       }
-      
-      // Handle different event types
-      switch (message.type) {
-        case EVENT_TYPES.USER_OPTED_OUT:
-          onResult && onResult({ type: RESULT_TYPES.USER_OPTED_OUT });
-          break;
-          
-        case EVENT_TYPES.FORM_SUBMISSION:
-          onResult && onResult({
-            type: RESULT_TYPES.USER_SHARED_CREDENTIALS,
-            identityUuid: message.data?.identityUuid,
-          });
-          break;
-          
-        case EVENT_TYPES.FORM_SUBMISSION_ERROR:
-          onError && onError({ reason: ERROR_REASONS.SHARE_CREDENTIALS_ERROR });
-          break;
-          
-        case EVENT_TYPES.INVALID_SESSION_KEY:
-          onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
-          break;
-          
-        case EVENT_TYPES.SESSION_TIMEOUT:
-          onError && onError({ reason: ERROR_REASONS.SESSION_TIMEOUT });
-          break;
-          
-        // Handle viewport events if needed
-        case EVENT_TYPES.VIEWPORT_READY:
-        case EVENT_TYPES.VIEWPORT_RESIZE:
-          // These could be used to adjust the WebView size if needed
-          break;
+    };
+
+    // Handle viewport resize messages from the WebView
+    const onViewportResize = (height: number) => {
+      console.log('Viewport height changed to:', height);
+      if (height && height > 0 && webViewContainerRef.current) {
+        // Update height ref
+        heightRef.current = height;
+        // Update the container style directly without re-rendering the component
+        webViewContainerRef.current.setNativeProps({
+          style: { height },
+        });
       }
-    } catch (error) {
-      console.error('Error parsing message from WebView:', error);
+    };
+
+    // Handle WebView load end
+    const handleLoadEnd = () => {
+      setLoading(false);
+    };
+
+    // Define all hooks first, before any conditional returns
+    // This ensures hooks are always called in the same order
+    useEffect(() => {
+      console.log('VerifiedSdk useEffect', sessionKey, error);
+      if (!sessionKey || typeof sessionKey !== 'string') {
+        console.error('Invalid session key:', sessionKey);
+        onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
+      }
+
+      if (error) {
+        console.error('Error:', error);
+        onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
+      }
+    }, [sessionKey, error, onError]);
+
+    // Now handle conditional rendering after all hooks are defined
+    // Handle loading state
+    if (isLoading) {
+      return (
+        <View style={[styles.container, styles.loadingContainer, style]}>
+          <ActivityIndicator size="large" color="#0000ff" />
+          <Text style={styles.loadingText}>Initializing Verified SDK...</Text>
+        </View>
+      );
     }
-  };
-  
-  // Handle WebView load end
-  const handleLoadEnd = () => {
-    setLoading(false);
-  };
-  
-  // Define all hooks first, before any conditional returns
-  // This ensures hooks are always called in the same order
-  useEffect(() => {
-    console.log('VerifiedSdk useEffect', sessionKey, error);
-    if (!sessionKey || typeof sessionKey !== 'string') {
-      console.error('Invalid session key:', sessionKey);
-      onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
-    }
-    
+
+    // Handle error state
     if (error) {
-      console.error('Error:', error);
-      onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
+      return (
+        <View style={[styles.container, styles.errorContainer, style]}>
+          <Text style={styles.errorText}>Error: {error.message}</Text>
+        </View>
+      );
     }
 
-  }, [sessionKey, error, onError]);
-  
-  // Now handle conditional rendering after all hooks are defined
-  // Handle loading state
-  if (isLoading) {
-    return (
-      <View style={[styles.container, styles.loadingContainer, style]}>
-        <ActivityIndicator size="large" color="#0000ff" />
-        <Text style={styles.loadingText}>Initializing Verified SDK...</Text>
-      </View>
-    );
-  }
+    // Return early if no session key is provided
+    if (
+      !sessionKey ||
+      typeof sessionKey !== 'string' ||
+      sessionKey.trim() === '' ||
+      !urlString.includes('sessionKey=')
+    ) {
+      return (
+        <View style={[styles.container, styles.errorContainer, style]}>
+          <Text style={styles.errorText}>Error: Invalid session key</Text>
+        </View>
+      );
+    }
 
-  // Handle error state
-  if (error) {
+    // Set user agent based on platform
+    const userAgent = Platform.select({
+      ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+      android:
+        'Mozilla/5.0 (Linux; Android 10; Android SDK built for x86) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.120 Mobile Safari/537.36',
+      default: undefined,
+    });
+
     return (
-      <View style={[styles.container, styles.errorContainer, style]}>
-        <Text style={styles.errorText}>Error: {error.message}</Text>
+      <View
+        ref={webViewContainerRef}
+        style={[styles.container, { height: heightRef.current }, style]}
+      >
+        <WebView
+          ref={ref}
+          source={{ uri: urlString }}
+          style={styles.webview}
+          originWhitelist={['*']}
+          javaScriptEnabled={true}
+          domStorageEnabled={true}
+          injectedJavaScript={injectedJavaScript}
+          onMessage={handleMessage}
+          onLoadEnd={handleLoadEnd}
+          userAgent={userAgent}
+          // Security settings
+          allowsInlineMediaPlayback={true}
+          mediaPlaybackRequiresUserAction={true}
+          // iOS specific props
+          allowsBackForwardNavigationGestures={false}
+          // Android specific props
+          allowFileAccess={false}
+          allowUniversalAccessFromFileURLs={false}
+          allowFileAccessFromFileURLs={false}
+          // Prevent navigation away from the Verified service
+          onShouldStartLoadWithRequest={request => {
+            // Allow the initial load and same-origin navigation
+            const requestUrl = new URL(request.url);
+            return requestUrl.origin === origin || request.url === urlString;
+          }}
+          webviewDebuggingEnabled={true}
+        />
       </View>
     );
   }
-  
-  // Return early if no session key is provided
-  if (!sessionKey || typeof sessionKey !== 'string') {
-    return (
-      <View style={[styles.container, styles.errorContainer, style]}>
-        <Text style={styles.errorText}>Error: Invalid session key</Text>
-      </View>
-    );
-  }
-  
-  // Set user agent based on platform
-  const userAgent = Platform.select({
-    ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
-    android: 'Mozilla/5.0 (Linux; Android 10; Android SDK built for x86) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.120 Mobile Safari/537.36',
-    default: undefined,
-  });
-  
-  return (
-    <View style={[styles.container, style]}>
-      <WebView
-        source={{ uri: urlString }}
-        style={styles.webview}
-        originWhitelist={['*']}
-        javaScriptEnabled={true}
-        domStorageEnabled={true}
-        injectedJavaScript={injectedJavaScript}
-        onMessage={handleMessage}
-        onLoadEnd={handleLoadEnd}
-        userAgent={userAgent}
-        // Security settings
-        allowsInlineMediaPlayback={true}
-        mediaPlaybackRequiresUserAction={true}
-        // iOS specific props
-        allowsBackForwardNavigationGestures={false}
-        // Android specific props
-        allowFileAccess={false}
-        allowUniversalAccessFromFileURLs={false}
-        allowFileAccessFromFileURLs={false}
-        // Prevent navigation away from the Verified service
-        onShouldStartLoadWithRequest={(request) => {
-          // Allow the initial load and same-origin navigation
-          const requestUrl = new URL(request.url);
-          return requestUrl.origin === origin || request.url === urlString;
-        }}
-      />
-    </View>
-  );
-});
+);
 
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    height: 326, // Minimum height as in the web SDK
     maxWidth: 396, // Maximum width as in the web SDK
     alignSelf: 'center',
     position: 'relative',
