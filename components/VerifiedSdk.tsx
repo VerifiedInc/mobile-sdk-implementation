@@ -1,10 +1,10 @@
-import React, { useRef, useState, useEffect, forwardRef } from 'react';
+import React, { useRef, useState, useEffect, forwardRef, useLayoutEffect } from 'react';
 import { View, StyleSheet, ActivityIndicator, Platform, Text } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 // Constants for Verified service
 const VERIFIED_ORIGINS = {
-  local: 'http://localhost:3070/',
+  local: 'https://1-click.dev-verifiedinc.com',
   development: 'https://1-click.dev-verifiedinc.com',
   staging: 'https://1-click.staging-verifiedinc.com',
   sandbox: 'https://1-click.sandbox-verifiedinc.com',
@@ -45,6 +45,9 @@ interface VerifiedSdkProps {
   error?: Error | null;
 }
 
+// Define a default height for the container
+const DEFAULT_CONTAINER_HEIGHT = 326; // Minimum height as in the web SDK
+
 const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(({
   sessionKey,
   environment = 'local',
@@ -54,8 +57,13 @@ const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(({
   isLoading = false,
   error = null,
 }, ref) => {
-  // No need for a ref since it's causing warnings
+  // Use refs for height management to avoid re-renders
+  const webViewContainerRef = useRef<View>(null);
   const [loading, setLoading] = useState(true);
+  // Keep initial height in state for first render, but don't update it later
+  const [initialHeight] = useState(DEFAULT_CONTAINER_HEIGHT);
+  // Use a ref to track current height without causing re-renders
+  const heightRef = useRef(DEFAULT_CONTAINER_HEIGHT);
   
   // Build the URL for the Verified service
   const origin = VERIFIED_ORIGINS[environment] || VERIFIED_ORIGINS.production;
@@ -123,11 +131,28 @@ const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(({
         // Handle viewport events if needed
         case EVENT_TYPES.VIEWPORT_READY:
         case EVENT_TYPES.VIEWPORT_RESIZE:
-          // These could be used to adjust the WebView size if needed
+          console.log('Viewport event:', message.type, message.data)
+          const newHeight = message.data?.height;
+          if (newHeight) {
+            onViewportResize && onViewportResize(newHeight);
+          }
           break;
       }
     } catch (error) {
       console.error('Error parsing message from WebView:', error);
+    }
+  };
+
+  // Handle viewport resize messages from the WebView
+  const onViewportResize = (height: number) => {
+    console.log('Viewport height changed to:', height);
+    if (height && height > 0 && webViewContainerRef.current) {
+      // Update height ref
+      heightRef.current = height;
+      // Update the container style directly without re-rendering the component
+      webViewContainerRef.current.setNativeProps({
+        style: { height }
+      });
     }
   };
   
@@ -173,7 +198,7 @@ const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(({
   }
   
   // Return early if no session key is provided
-  if (!sessionKey || typeof sessionKey !== 'string') {
+  if (!sessionKey || typeof sessionKey !== 'string' || sessionKey.trim() === '' || !urlString.includes('sessionKey=')) {
     return (
       <View style={[styles.container, styles.errorContainer, style]}>
         <Text style={styles.errorText}>Error: Invalid session key</Text>
@@ -189,8 +214,12 @@ const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(({
   });
   
   return (
-    <View style={[styles.container, style]}>
+    <View 
+      ref={webViewContainerRef}
+      style={[styles.container, { height: heightRef.current }, style]}
+    >
       <WebView
+        ref={ref}
         source={{ uri: urlString }}
         style={styles.webview}
         originWhitelist={['*']}
@@ -215,6 +244,7 @@ const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(({
           const requestUrl = new URL(request.url);
           return requestUrl.origin === origin || request.url === urlString;
         }}
+        webviewDebuggingEnabled={true}
       />
     </View>
   );
@@ -223,7 +253,6 @@ const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(({
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    height: 326, // Minimum height as in the web SDK
     maxWidth: 396, // Maximum width as in the web SDK
     alignSelf: 'center',
     position: 'relative',

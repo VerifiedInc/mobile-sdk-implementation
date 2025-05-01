@@ -33,7 +33,7 @@ export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
   const getEnvironmentLabel = (env: FeatureEnvEnum): string => {
     switch(env) {
       case FeatureEnvEnum.Primary: return 'Primary (localhost)';
-      case FeatureEnvEnum.Secondary: return 'Secondary (localhost)';
+      case FeatureEnvEnum.Secondary: return 'Secondary (dev)';
       case FeatureEnvEnum.Custom: return 'Custom URL';
       default: return 'Select Environment';
     }
@@ -80,7 +80,7 @@ export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
                     style={styles.picker}
                   >
                     <Picker.Item label="Primary (localhost)" value={FeatureEnvEnum.Primary} />
-                    <Picker.Item label="Secondary (localhost)" value={FeatureEnvEnum.Secondary} />
+                    <Picker.Item label="Secondary (dev)" value={FeatureEnvEnum.Secondary} />
                     <Picker.Item label="Custom URL" value={FeatureEnvEnum.Custom} />
                   </Picker>
                 </View>

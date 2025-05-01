@@ -7,8 +7,8 @@ export enum FeatureEnvEnum {
 }
 
 const DEFAULT_API_URLS = {
-  [FeatureEnvEnum.Primary]: 'http://localhost:3010',
-  [FeatureEnvEnum.Secondary]: 'http://localhost:3010',
+  [FeatureEnvEnum.Primary]: 'https://core-api.dev-verifiedinc.com/v2',
+  [FeatureEnvEnum.Secondary]: 'https://core-api.dev-verifiedinc.com/v2',
   [FeatureEnvEnum.Custom]: '',
   // Production endpoints (commented out for local development)
   // [FeatureEnvEnum.Primary]: 'https://api.verified.inc',
@@ -17,7 +17,7 @@ const DEFAULT_API_URLS = {
 
 const DEFAULT_SDK_ENVIRONMENTS = {
   [FeatureEnvEnum.Primary]: 'local',
-  [FeatureEnvEnum.Secondary]: 'local',
+  [FeatureEnvEnum.Secondary]: 'dev',
   [FeatureEnvEnum.Custom]: 'local',
 };
 
@@ -45,11 +45,13 @@ export async function getSessionKey(
   }
 
   try {
+    console.log(`Fetching session key from ${getBaseUrl(environment, customUrl)}/client/1-click`);
     const response = await fetch(`${getBaseUrl(environment, customUrl)}/client/1-click`, {
       method: 'POST',
       headers,
       body: phoneNumber ? JSON.stringify(payload) : undefined,
     });
+
 
     if (!response.ok) {
       throw new Error(`HTTP error! Status: ${response.status}`);

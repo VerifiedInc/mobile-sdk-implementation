@@ -18,11 +18,11 @@ export default function VerifiedScreen() {
   }>({
     environment: FeatureEnvEnum.Primary,
     phoneNumber: '',
-    customUrl: 'http://localhost:3010'
+    customUrl: 'http://core-api.dev-verifiedinc.com/'
   });
 
   // API key is directly used without user input
-  const apiKey = '4m4LZxmVzqjFe5VrCDul433Lac634wX861+i1fso5FI=';
+  const apiKey = 'U2Gl8tK/KSXiX33zntRTlEIAW+YsmJXtme6+sIFC4Qc=';
   // Use the session key hook with autoInitialize set to false
   const {
     sessionKey,
