@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { View, TextInput, StyleSheet, TouchableOpacity, Text, ScrollView, Platform, KeyboardAvoidingView } from 'react-native';
+import {
+  View,
+  TextInput,
+  StyleSheet,
+  TouchableOpacity,
+  Text,
+  ScrollView,
+  Platform,
+  KeyboardAvoidingView,
+} from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { FeatureEnvEnum } from '@/hooks/useSessionKey';
 import { ThemedText } from './ThemedText';
@@ -31,11 +40,15 @@ export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
   };
 
   const getEnvironmentLabel = (env: FeatureEnvEnum): string => {
-    switch(env) {
-      case FeatureEnvEnum.Primary: return 'Primary (localhost)';
-      case FeatureEnvEnum.Secondary: return 'Secondary (dev)';
-      case FeatureEnvEnum.Custom: return 'Custom URL';
-      default: return 'Select Environment';
+    switch (env) {
+      case FeatureEnvEnum.Primary:
+        return 'Primary (localhost)';
+      case FeatureEnvEnum.Secondary:
+        return 'Secondary (dev)';
+      case FeatureEnvEnum.Custom:
+        return 'Custom URL';
+      default:
+        return 'Select Environment';
     }
   };
 
@@ -45,16 +58,12 @@ export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={{ width: '100%' }}
       keyboardVerticalOffset={100}
     >
       <ThemedView style={styles.container}>
-        <TouchableOpacity
-          style={styles.toggleHeader}
-          onPress={togglePanel}
-          activeOpacity={0.7}
-        >
+        <TouchableOpacity style={styles.toggleHeader} onPress={togglePanel} activeOpacity={0.7}>
           <ThemedText type="subtitle">Debug Panel {isExpanded ? '▼' : '▶'}</ThemedText>
         </TouchableOpacity>
 
@@ -73,7 +82,7 @@ export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
                 <View style={styles.pickerContainer}>
                   <Picker
                     selectedValue={environment}
-                    onValueChange={(value) => {
+                    onValueChange={value => {
                       setEnvironment(value as FeatureEnvEnum);
                       setPickerVisible(false);
                     }}
@@ -115,9 +124,7 @@ export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
               onPress={handleStart}
               disabled={isLoading}
             >
-              <Text style={styles.buttonText}>
-                {isLoading ? 'Starting...' : 'Start Session'}
-              </Text>
+              <Text style={styles.buttonText}>{isLoading ? 'Starting...' : 'Start Session'}</Text>
             </TouchableOpacity>
           </ScrollView>
         )}

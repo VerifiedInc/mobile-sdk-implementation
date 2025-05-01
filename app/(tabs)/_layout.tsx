@@ -25,7 +25,8 @@ export default function TabLayout() {
           },
           default: {},
         }),
-      }}>
+      }}
+    >
       <Tabs.Screen
         name="index"
         options={{
@@ -44,7 +45,9 @@ export default function TabLayout() {
         name="verified"
         options={{
           title: 'Verified',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="checkmark.shield.fill" color={color} />,
+          tabBarIcon: ({ color }) => (
+            <IconSymbol size={28} name="checkmark.shield.fill" color={color} />
+          ),
         }}
       />
     </Tabs>

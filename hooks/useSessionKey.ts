@@ -32,7 +32,7 @@ export async function getSessionKey(
   apiKey: string,
   environment: FeatureEnvEnum = FeatureEnvEnum.Primary,
   phoneNumber?: string,
-  customUrl?: string,
+  customUrl?: string
 ): Promise<string | undefined> {
   const headers = {
     Authorization: apiKey,
@@ -52,7 +52,6 @@ export async function getSessionKey(
       body: phoneNumber ? JSON.stringify(payload) : undefined,
     });
 
-
     if (!response.ok) {
       throw new Error(`HTTP error! Status: ${response.status}`);
     }
@@ -60,15 +59,15 @@ export async function getSessionKey(
     const result = await response.json();
 
     if (!result.sessionKey) {
-      console.error(
-        'Failed to retrieve session key: ' + JSON.stringify(result),
-      );
+      console.error('Failed to retrieve session key: ' + JSON.stringify(result));
       return undefined;
     }
 
     return result.sessionKey;
   } catch (e) {
-    console.error(`Session key request failed. Error: ${e instanceof Error ? e.message : JSON.stringify(e)}`);
+    console.error(
+      `Session key request failed. Error: ${e instanceof Error ? e.message : JSON.stringify(e)}`
+    );
     return undefined;
   }
 }
@@ -99,7 +98,9 @@ export const useSessionKey = ({
   autoInitialize = true,
 }: UseSessionKeyProps): UseSessionKeyResult => {
   const [sessionKey, setSessionKey] = useState<string | undefined>(undefined);
-  const [sdkEnvironment, setSdkEnvironment] = useState<string>(DEFAULT_SDK_ENVIRONMENTS[environment]);
+  const [sdkEnvironment, setSdkEnvironment] = useState<string>(
+    DEFAULT_SDK_ENVIRONMENTS[environment]
+  );
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<Error | null>(null);
   const [phoneNumber, setPhoneNumber] = useState<string | undefined>(initialPhoneNumber);
@@ -119,17 +120,14 @@ export const useSessionKey = ({
 
       if (newSessionKey) {
         setSessionKey(newSessionKey);
-        const sdkEnv = environment === FeatureEnvEnum.Custom ? 'local' : DEFAULT_SDK_ENVIRONMENTS[environment];
+        const sdkEnv =
+          environment === FeatureEnvEnum.Custom ? 'local' : DEFAULT_SDK_ENVIRONMENTS[environment];
         setSdkEnvironment(sdkEnv);
       } else {
         throw new Error('Failed to generate session key');
       }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err
-          : new Error('Failed to generate session key'),
-      );
+      setError(err instanceof Error ? err : new Error('Failed to generate session key'));
       setSessionKey(undefined);
     } finally {
       setIsLoading(false);
@@ -138,7 +136,8 @@ export const useSessionKey = ({
 
   // Update SDK environment when environment changes
   useEffect(() => {
-    const sdkEnv = environment === FeatureEnvEnum.Custom ? 'local' : DEFAULT_SDK_ENVIRONMENTS[environment];
+    const sdkEnv =
+      environment === FeatureEnvEnum.Custom ? 'local' : DEFAULT_SDK_ENVIRONMENTS[environment];
     setSdkEnvironment(sdkEnv);
   }, [environment]);
 

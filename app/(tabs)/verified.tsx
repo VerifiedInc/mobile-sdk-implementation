@@ -22,7 +22,7 @@ export default function VerifiedScreen() {
   }>({
     environment: FeatureEnvEnum.Primary,
     phoneNumber: '',
-    customUrl: 'http://core-api.dev-verifiedinc.com/'
+    customUrl: 'http://core-api.dev-verifiedinc.com/',
   });
 
   // API key is loaded from environment variables
@@ -35,13 +35,13 @@ export default function VerifiedScreen() {
     error,
     refreshSessionKey,
     setPhoneNumber,
-    setCustomUrl
+    setCustomUrl,
   } = useSessionKey({
     apiKey, // Using API key from environment variables
     environment: debugOptions.environment,
     phoneNumber: debugOptions.phoneNumber,
     customUrl: debugOptions.customUrl,
-    autoInitialize: false
+    autoInitialize: false,
   });
 
   /**
@@ -144,15 +144,12 @@ export default function VerifiedScreen() {
         </ThemedText>
 
         <ThemedText style={styles.description}>
-          This screen demonstrates the integration of Verified's 1-Click service in a React Native app.
-          The service allows users to securely share their credentials with just one click.
+          This screen demonstrates the integration of Verified's 1-Click service in a React Native
+          app. The service allows users to securely share their credentials with just one click.
         </ThemedText>
 
         {/* Debug Panel */}
-        <DebugPanel
-          onStart={handleDebugStart}
-          isLoading={isLoading}
-        />
+        <DebugPanel onStart={handleDebugStart} isLoading={isLoading} />
         {/* Only show status and SDK after session is started */}
         {sessionStarted && (
           <ThemedView style={styles.sessionContent}>
@@ -160,16 +157,16 @@ export default function VerifiedScreen() {
             <ThemedView style={styles.statusContainer}>
               <ThemedText type="subtitle">Status:</ThemedText>
               <ThemedText>
-                {isLoading || isRetrying ? 'Initializing Verified SDK...' :
-                error ? `Error: ${error.message} ${retryCount >= 3 ? '(Retry limit reached)' : ''}` :
-                sessionKey ? 'Session key generated successfully' :
-                'Waiting for session key...'}
+                {isLoading || isRetrying
+                  ? 'Initializing Verified SDK...'
+                  : error
+                    ? `Error: ${error.message} ${retryCount >= 3 ? '(Retry limit reached)' : ''}`
+                    : sessionKey
+                      ? 'Session key generated successfully'
+                      : 'Waiting for session key...'}
               </ThemedText>
               {error && retryCount >= 3 && (
-                <TouchableOpacity
-                  style={styles.retryButton}
-                  onPress={handleRefresh}
-                >
+                <TouchableOpacity style={styles.retryButton} onPress={handleRefresh}>
                   <ThemedText style={styles.buttonText}>Retry</ThemedText>
                 </TouchableOpacity>
               )}
@@ -191,18 +188,26 @@ export default function VerifiedScreen() {
             {sessionKey && (
               <ThemedView style={styles.sessionKeyContainer}>
                 <ThemedText type="subtitle">Session Key:</ThemedText>
-                <ThemedText style={styles.sessionKeyText} selectable={true}>{sessionKey}</ThemedText>
+                <ThemedText style={styles.sessionKeyText} selectable={true}>
+                  {sessionKey}
+                </ThemedText>
               </ThemedView>
             )}
 
             {/* Verified SDK Component */}
             {sessionKey && (
               <ThemedView style={styles.sdkWrapper}>
-                <ThemedText type="subtitle" style={styles.sdkTitle}>Verified SDK:</ThemedText>
+                <ThemedText type="subtitle" style={styles.sdkTitle}>
+                  Verified SDK:
+                </ThemedText>
                 <VerifiedSdk
                   sessionKey={sessionKey}
                   environment={sdkEnvironment as any}
-                  customUrl={debugOptions.environment === FeatureEnvEnum.Custom ? debugOptions.customUrl : undefined}
+                  customUrl={
+                    debugOptions.environment === FeatureEnvEnum.Custom
+                      ? debugOptions.customUrl
+                      : undefined
+                  }
                   onResult={handleResult}
                   onError={handleError}
                   isLoading={isLoading}
