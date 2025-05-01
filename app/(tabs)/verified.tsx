@@ -91,7 +91,7 @@ export default function VerifiedScreen() {
     // based on the environment passed to it
     return undefined;
   };
-  
+
   /**
    * Maps the FeatureEnvEnum to appropriate SDK environment string
    * This ensures proper mapping between our environment types and SDK's expected values
@@ -114,7 +114,7 @@ export default function VerifiedScreen() {
       case FeatureEnvEnum.Primary:
         return 'local'; // Primary maps to local
       case FeatureEnvEnum.Secondary:
-        return 'dev';  // Secondary maps to dev
+        return 'dev'; // Secondary maps to dev
       default:
         return 'local'; // Default to local
     }
