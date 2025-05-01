@@ -1,37 +1,67 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, Alert, TouchableOpacity } from 'react-native';
+import { StyleSheet, Alert, TouchableOpacity, ScrollView } from 'react-native';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import VerifiedSdk from '@/components/VerifiedSdk';
+import DebugPanel from '@/components/DebugPanel';
 import { useSessionKey, FeatureEnvEnum } from '@/hooks/useSessionKey';
 
 export default function VerifiedScreen() {
   const [result, setResult] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState<number>(0);
   const [isRetrying, setIsRetrying] = useState<boolean>(false);
-  
+  const [sessionStarted, setSessionStarted] = useState<boolean>(false);
+  const [debugOptions, setDebugOptions] = useState<{
+    environment: FeatureEnvEnum;
+    phoneNumber: string;
+    customUrl: string;
+  }>({
+    environment: FeatureEnvEnum.Primary,
+    phoneNumber: '',
+    customUrl: 'http://localhost:3010'
+  });
+
   // API key is directly used without user input
   const apiKey = '4m4LZxmVzqjFe5VrCDul433Lac634wX861+i1fso5FI=';
-  
-  // Use the session key hook
+  // Use the session key hook with autoInitialize set to false
   const {
     sessionKey,
     sdkEnvironment,
     isLoading,
     error,
-    refreshSessionKey
+    refreshSessionKey,
+    setPhoneNumber,
+    setCustomUrl
   } = useSessionKey({
     apiKey,
-    environment: FeatureEnvEnum.Primary
+    environment: debugOptions.environment,
+    phoneNumber: debugOptions.phoneNumber,
+    customUrl: debugOptions.customUrl,
+    autoInitialize: false
   });
   
+  // Handle debug panel start button
+  const handleDebugStart = (values: {
+    environment: FeatureEnvEnum;
+    phoneNumber: string;
+    customUrl: string;
+  }) => {
+    setDebugOptions(values);
+    setPhoneNumber(values.phoneNumber);
+    setCustomUrl(values.customUrl);
+    setRetryCount(0);
+    setIsRetrying(false);
+    setSessionStarted(true);
+    // After setting all values, refresh the session key
+    setTimeout(refreshSessionKey, 0);
+  };
+
   // Handle manual refresh
   const handleRefresh = () => {
     setRetryCount(0);
     setIsRetrying(false);
     refreshSessionKey();
   };
-  
   // Auto-refresh the session key if there's an error, with retry limits
   useEffect(() => {
     // Only attempt to retry if there's an error and we haven't exceeded retry limits
@@ -87,73 +117,109 @@ export default function VerifiedScreen() {
   };
   
   return (
-    <ThemedView style={styles.container}>
-      <ThemedText type="title" style={styles.title}>
-        Verified 1-Click Integration
-      </ThemedText>
-      
-      <ThemedText style={styles.description}>
-        This screen demonstrates the integration of Verified's 1-Click service in a React Native app.
-        The service allows users to securely share their credentials with just one click.
-      </ThemedText>
-      
-      {/* Status information */}
-      <ThemedView style={styles.statusContainer}>
-        <ThemedText type="subtitle">Status:</ThemedText>
-        <ThemedText>
-          {isLoading || isRetrying ? 'Initializing Verified SDK...' : 
-           error ? `Error: ${error.message} ${retryCount >= 3 ? '(Retry limit reached)' : ''}` : 
-           sessionKey ? 'Session key generated successfully' : 
-           'Waiting for session key...'}
+    <ScrollView style={{flex: 1}} contentContainerStyle={{paddingBottom: 50}}>
+      <ThemedView style={styles.container}>
+        <ThemedText type="title" style={styles.title}>
+          Verified 1-Click Integration
         </ThemedText>
-        
-        {error && retryCount >= 3 && (
-          <TouchableOpacity 
-            style={styles.retryButton} 
-            onPress={handleRefresh}
-          >
-            <ThemedText style={styles.buttonText}>Retry</ThemedText>
-          </TouchableOpacity>
-        )}
-      </ThemedView>
-      
-      {/* Display the session key when available */}
-      {sessionKey && (
-        <ThemedView style={styles.sessionKeyContainer}>
-          <ThemedText type="subtitle">Session Key:</ThemedText>
-          <ThemedText style={styles.sessionKeyText} selectable={true}>{sessionKey}</ThemedText>
-        </ThemedView>
-      )}
 
-      {/* Verified SDK Component */}
-      <VerifiedSdk
-        sessionKey={sessionKey}
-        environment={sdkEnvironment as any}
-        onResult={handleResult}
-        onError={handleError}
-        isLoading={isLoading}
-        error={error}
-        style={styles.verifiedContainer}
-      />
-      
-      {result && (
-        <ThemedView style={styles.resultContainer}>
-          <ThemedText type="subtitle">Result:</ThemedText>
-          <ThemedText>{result}</ThemedText>
-        </ThemedView>
-      )}
-      
-      <ThemedText style={styles.note}>
-        Note: The session key is generated automatically through a secure API call to Verified's servers.
-      </ThemedText>
-    </ThemedView>
+        <ThemedText style={styles.description}>
+          This screen demonstrates the integration of Verified's 1-Click service in a React Native app.
+          The service allows users to securely share their credentials with just one click.
+        </ThemedText>
+
+        {/* Debug Panel */}
+        <DebugPanel
+          onStart={handleDebugStart}
+          isLoading={isLoading}
+        />
+        {/* Only show status and SDK after session is started */}
+        {sessionStarted && (
+          <ThemedView style={styles.sessionContent}>
+            {/* Status information */}
+            <ThemedView style={styles.statusContainer}>
+              <ThemedText type="subtitle">Status:</ThemedText>
+              <ThemedText>
+                {isLoading || isRetrying ? 'Initializing Verified SDK...' :
+                error ? `Error: ${error.message} ${retryCount >= 3 ? '(Retry limit reached)' : ''}` :
+                sessionKey ? 'Session key generated successfully' :
+                'Waiting for session key...'}
+              </ThemedText>
+              {error && retryCount >= 3 && (
+                <TouchableOpacity
+                  style={styles.retryButton}
+                  onPress={handleRefresh}
+                >
+                  <ThemedText style={styles.buttonText}>Retry</ThemedText>
+                </TouchableOpacity>
+              )}
+            </ThemedView>
+
+            {/* Display debug information */}
+            <ThemedView style={styles.debugInfoContainer}>
+              <ThemedText type="subtitle">Debug Information:</ThemedText>
+              <ThemedText>Environment: {debugOptions.environment}</ThemedText>
+              {debugOptions.environment === FeatureEnvEnum.Custom && (
+                <ThemedText>Custom URL: {debugOptions.customUrl}</ThemedText>
+              )}
+              {debugOptions.phoneNumber && (
+                <ThemedText>Phone Number: {debugOptions.phoneNumber}</ThemedText>
+              )}
+            </ThemedView>
+
+            {/* Display the session key when available */}
+            {sessionKey && (
+              <ThemedView style={styles.sessionKeyContainer}>
+                <ThemedText type="subtitle">Session Key:</ThemedText>
+                <ThemedText style={styles.sessionKeyText} selectable={true}>{sessionKey}</ThemedText>
+              </ThemedView>
+            )}
+
+            {/* Verified SDK Component */}
+            {sessionKey && (
+              <ThemedView style={styles.sdkWrapper}>
+                <ThemedText type="subtitle" style={styles.sdkTitle}>Verified SDK:</ThemedText>
+                <VerifiedSdk
+                  sessionKey={sessionKey}
+                  environment={sdkEnvironment as any}
+                  onResult={handleResult}
+                  onError={handleError}
+                  isLoading={isLoading}
+                  error={error}
+                  style={styles.verifiedContainer}
+                />
+              </ThemedView>
+            )}
+
+            {result && (
+              <ThemedView style={styles.resultContainer}>
+                <ThemedText type="subtitle">Result:</ThemedText>
+                <ThemedText>{result}</ThemedText>
+              </ThemedView>
+            )}
+          </ThemedView>
+        )}
+
+        <ThemedText style={styles.note}>
+          Note: Configure your debug options and press Start Session to begin.
+        </ThemedText>
+      </ThemedView>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     padding: 16,
+  },
+  sessionContent: {
+    width: '100%',
+  },
+  sdkWrapper: {
+    marginBottom: 24,
+  },
+  sdkTitle: {
+    marginBottom: 8,
   },
   title: {
     textAlign: 'center',
@@ -168,6 +234,14 @@ const styles = StyleSheet.create({
     padding: 16,
     backgroundColor: '#f5f5f5',
     borderRadius: 8,
+  },
+  debugInfoContainer: {
+    marginBottom: 24,
+    padding: 16,
+    backgroundColor: '#e3f2fd',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#bbdefb',
   },
   sessionKeyContainer: {
     marginBottom: 24,
@@ -199,13 +273,11 @@ const styles = StyleSheet.create({
   },
   verifiedContainer: {
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: '#ddd',
     borderRadius: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    marginBottom: 24,
+    overflow: 'hidden',
+    height: 350, // Set reasonable height for SDK
   },
   resultContainer: {
     marginTop: 24,

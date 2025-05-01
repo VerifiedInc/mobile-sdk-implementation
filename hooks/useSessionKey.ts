@@ -3,38 +3,52 @@ import { useState, useCallback, useEffect } from 'react';
 export enum FeatureEnvEnum {
   Primary = 'primary',
   Secondary = 'secondary',
+  Custom = 'custom',
 }
 
-const API_URLS = {
+const DEFAULT_API_URLS = {
   [FeatureEnvEnum.Primary]: 'http://localhost:3010',
   [FeatureEnvEnum.Secondary]: 'http://localhost:3010',
+  [FeatureEnvEnum.Custom]: '',
   // Production endpoints (commented out for local development)
   // [FeatureEnvEnum.Primary]: 'https://api.verified.inc',
   // [FeatureEnvEnum.Secondary]: 'https://api.sandbox-verifiedinc.com',
 };
 
-const SDK_ENVIRONMENTS = {
+const DEFAULT_SDK_ENVIRONMENTS = {
   [FeatureEnvEnum.Primary]: 'local',
   [FeatureEnvEnum.Secondary]: 'local',
+  [FeatureEnvEnum.Custom]: 'local',
 };
 
-const getBaseUrl = (environment: FeatureEnvEnum): string => {
-  return API_URLS[environment] || API_URLS[FeatureEnvEnum.Primary];
+const getBaseUrl = (environment: FeatureEnvEnum, customUrl?: string): string => {
+  if (environment === FeatureEnvEnum.Custom && customUrl) {
+    return customUrl;
+  }
+  return DEFAULT_API_URLS[environment] || DEFAULT_API_URLS[FeatureEnvEnum.Primary];
 };
 
 export async function getSessionKey(
   apiKey: string,
   environment: FeatureEnvEnum = FeatureEnvEnum.Primary,
+  phoneNumber?: string,
+  customUrl?: string,
 ): Promise<string | undefined> {
   const headers = {
     Authorization: apiKey,
     'Content-Type': 'application/json',
   };
 
+  const payload: Record<string, any> = {};
+  if (phoneNumber) {
+    payload.phoneNumber = phoneNumber;
+  }
+
   try {
-    const response = await fetch(`${getBaseUrl(environment)}/client/1-click`, {
+    const response = await fetch(`${getBaseUrl(environment, customUrl)}/client/1-click`, {
       method: 'POST',
       headers,
+      body: phoneNumber ? JSON.stringify(payload) : undefined,
     });
 
     if (!response.ok) {
@@ -60,6 +74,9 @@ export async function getSessionKey(
 interface UseSessionKeyProps {
   apiKey?: string;
   environment?: FeatureEnvEnum;
+  phoneNumber?: string;
+  customUrl?: string;
+  autoInitialize?: boolean;
 }
 
 interface UseSessionKeyResult {
@@ -68,16 +85,23 @@ interface UseSessionKeyResult {
   isLoading: boolean;
   error: Error | null;
   refreshSessionKey: () => Promise<void>;
+  setCustomUrl: (url: string) => void;
+  setPhoneNumber: (phone: string) => void;
 }
 
 export const useSessionKey = ({
   apiKey,
   environment = FeatureEnvEnum.Primary,
+  phoneNumber: initialPhoneNumber,
+  customUrl: initialCustomUrl,
+  autoInitialize = true,
 }: UseSessionKeyProps): UseSessionKeyResult => {
   const [sessionKey, setSessionKey] = useState<string | undefined>(undefined);
-  const [sdkEnvironment, setSdkEnvironment] = useState<string>(SDK_ENVIRONMENTS[environment]);
+  const [sdkEnvironment, setSdkEnvironment] = useState<string>(DEFAULT_SDK_ENVIRONMENTS[environment]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<Error | null>(null);
+  const [phoneNumber, setPhoneNumber] = useState<string | undefined>(initialPhoneNumber);
+  const [customUrl, setCustomUrl] = useState<string | undefined>(initialCustomUrl);
 
   const refreshSessionKey = useCallback(async () => {
     if (!apiKey) {
@@ -89,11 +113,12 @@ export const useSessionKey = ({
     setError(null);
 
     try {
-      const newSessionKey = await getSessionKey(apiKey, environment);
+      const newSessionKey = await getSessionKey(apiKey, environment, phoneNumber, customUrl);
 
       if (newSessionKey) {
         setSessionKey(newSessionKey);
-        setSdkEnvironment(SDK_ENVIRONMENTS[environment]);
+        const sdkEnv = environment === FeatureEnvEnum.Custom ? 'local' : DEFAULT_SDK_ENVIRONMENTS[environment];
+        setSdkEnvironment(sdkEnv);
       } else {
         throw new Error('Failed to generate session key');
       }
@@ -107,13 +132,19 @@ export const useSessionKey = ({
     } finally {
       setIsLoading(false);
     }
-  }, [apiKey, environment]);
+  }, [apiKey, environment, phoneNumber, customUrl]);
+
+  // Update SDK environment when environment changes
+  useEffect(() => {
+    const sdkEnv = environment === FeatureEnvEnum.Custom ? 'local' : DEFAULT_SDK_ENVIRONMENTS[environment];
+    setSdkEnvironment(sdkEnv);
+  }, [environment]);
 
   useEffect(() => {
-    if (apiKey) {
+    if (apiKey && autoInitialize) {
       refreshSessionKey();
     }
-  }, [apiKey, refreshSessionKey]);
+  }, [apiKey, refreshSessionKey, autoInitialize]);
 
   return {
     sessionKey,
@@ -121,5 +152,7 @@ export const useSessionKey = ({
     isLoading,
     error,
     refreshSessionKey,
+    setCustomUrl,
+    setPhoneNumber,
   };
 };

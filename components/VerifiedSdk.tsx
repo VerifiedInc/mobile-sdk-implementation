@@ -4,7 +4,7 @@ import { WebView } from 'react-native-webview';
 
 // Constants for Verified service
 const VERIFIED_ORIGINS = {
-  local: 'http://localhost:3070',
+  local: 'http://localhost:3070/',
   development: 'https://1-click.dev-verifiedinc.com',
   staging: 'https://1-click.staging-verifiedinc.com',
   sandbox: 'https://1-click.sandbox-verifiedinc.com',
