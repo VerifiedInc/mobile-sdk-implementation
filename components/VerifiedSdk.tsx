@@ -4,11 +4,12 @@ import { WebView } from 'react-native-webview';
 
 // Constants for Verified service
 const VERIFIED_ORIGINS = {
-  local: 'https://1-click.dev-verifiedinc.com',
-  development: 'https://1-click.dev-verifiedinc.com',
+  local: 'http://localhost:3070',
+  dev: 'https://1-click.dev-verifiedinc.com', // Alias for development
   staging: 'https://1-click.staging-verifiedinc.com',
   sandbox: 'https://1-click.sandbox-verifiedinc.com',
   production: 'https://1-click.verified.inc',
+  custom: '', // Will be overridden with customUrl
 };
 
 const EVENT_SOURCE = 'Verified.Client';
@@ -37,7 +38,8 @@ const ERROR_REASONS = {
 // Define the props interface
 interface VerifiedSdkProps {
   sessionKey?: string;
-  environment?: 'local' | 'development' | 'staging' | 'sandbox' | 'production';
+  environment?: 'local' | 'dev' | 'staging' | 'sandbox' | 'production' | 'custom';
+  customUrl?: string; // Add customUrl prop
   onResult?: (result: any) => void;
   onError?: (error: any) => void;
   style?: any;
@@ -51,6 +53,7 @@ const DEFAULT_CONTAINER_HEIGHT = 326; // Minimum height as in the web SDK
 const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(({
   sessionKey,
   environment = 'local',
+  customUrl,
   onResult,
   onError,
   style,
@@ -66,15 +69,25 @@ const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(({
   const heightRef = useRef(DEFAULT_CONTAINER_HEIGHT);
   
   // Build the URL for the Verified service
-  const origin = VERIFIED_ORIGINS[environment] || VERIFIED_ORIGINS.production;
+  let origin;
   
-  // Only construct the URL if we have a valid session key
+  // Use customUrl when environment is 'custom' or when customUrl is provided
+  if (environment === 'custom' && customUrl) {
+    // Strip any trailing slashes from customUrl
+    origin = customUrl.replace(/\/$/, '');
+  } else {
+    origin = VERIFIED_ORIGINS[environment] || VERIFIED_ORIGINS.production;
+  }
+  
+  // Only construct the URL if we have a valid session key and origin
   let urlString = '';
-  if (sessionKey) {
+  if (sessionKey && origin) {
     const url = new URL(`${origin}/sdk/client`);
     url.searchParams.append('sessionKey', sessionKey);
-    console.log('urlString', url.toString());
+    console.log('SDK URL:', url.toString());
     urlString = url.toString();
+  } else {
+    console.log('Missing required props:', !sessionKey ? 'sessionKey' : 'valid origin');
   }
   
   // This script will be injected into the WebView to handle communication

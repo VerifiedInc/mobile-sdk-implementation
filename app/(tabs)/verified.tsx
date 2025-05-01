@@ -5,12 +5,16 @@ import { ThemedView } from '@/components/ThemedView';
 import VerifiedSdk from '@/components/VerifiedSdk';
 import DebugPanel from '@/components/DebugPanel';
 import { useSessionKey, FeatureEnvEnum } from '@/hooks/useSessionKey';
+import { VERIFIED_API_KEY } from '@env';
 
 export default function VerifiedScreen() {
+  // State management
   const [result, setResult] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState<number>(0);
   const [isRetrying, setIsRetrying] = useState<boolean>(false);
   const [sessionStarted, setSessionStarted] = useState<boolean>(false);
+
+  // Debug options state
   const [debugOptions, setDebugOptions] = useState<{
     environment: FeatureEnvEnum;
     phoneNumber: string;
@@ -21,8 +25,8 @@ export default function VerifiedScreen() {
     customUrl: 'http://core-api.dev-verifiedinc.com/'
   });
 
-  // API key is directly used without user input
-  const apiKey = 'U2Gl8tK/KSXiX33zntRTlEIAW+YsmJXtme6+sIFC4Qc=';
+  // API key is loaded from environment variables
+  const apiKey = VERIFIED_API_KEY;
   // Use the session key hook with autoInitialize set to false
   const {
     sessionKey,
@@ -33,14 +37,17 @@ export default function VerifiedScreen() {
     setPhoneNumber,
     setCustomUrl
   } = useSessionKey({
-    apiKey,
+    apiKey, // Using API key from environment variables
     environment: debugOptions.environment,
     phoneNumber: debugOptions.phoneNumber,
     customUrl: debugOptions.customUrl,
     autoInitialize: false
   });
-  
-  // Handle debug panel start button
+
+  /**
+   * Handles the start button click from the debug panel
+   * Sets up debug options and initiates session creation
+   */
   const handleDebugStart = (values: {
     environment: FeatureEnvEnum;
     phoneNumber: string;
@@ -56,34 +63,44 @@ export default function VerifiedScreen() {
     setTimeout(refreshSessionKey, 0);
   };
 
-  // Handle manual refresh
+  /**
+   * Handles manual refresh of the session key
+   * Resets retry count and refreshes the session
+   */
   const handleRefresh = () => {
     setRetryCount(0);
     setIsRetrying(false);
     refreshSessionKey();
   };
-  // Auto-refresh the session key if there's an error, with retry limits
+
+  /**
+   * Auto-refresh effect that handles session key refresh on error
+   * Implements retry logic with limits and delay
+   */
   useEffect(() => {
     // Only attempt to retry if there's an error and we haven't exceeded retry limits
     if (error && retryCount < 3 && !isRetrying) {
       console.log(`Error detected (attempt ${retryCount + 1}/3):`, error.message);
       setIsRetrying(true);
-      
+
       // Add a delay before retrying to prevent rapid consecutive calls
       const timer = setTimeout(() => {
         setRetryCount(prev => prev + 1);
         refreshSessionKey();
         setIsRetrying(false);
       }, 2000); // 2 second delay
-      
+
       return () => clearTimeout(timer);
     }
   }, [error, retryCount, refreshSessionKey, isRetrying]);
-  
-  // Handle the result from Verified
+
+  /**
+   * Handles the result returned from the Verified SDK
+   * Processes different result types and updates UI
+   */
   const handleResult = (result: any) => {
     console.log('Verified result:', result);
-    
+
     if (result.type === 'USER_SHARED_CREDENTIALS') {
       const message = `Credentials shared successfully!\nIdentity UUID: ${result.identityUuid}`;
       setResult(message);
@@ -94,12 +111,15 @@ export default function VerifiedScreen() {
       Alert.alert('Opted Out', message);
     }
   };
-  
-  // Handle errors from Verified
+
+  /**
+   * Handles errors returned from the Verified SDK
+   * Maps error reasons to user-friendly messages
+   */
   const handleError = (error: any) => {
     console.error('Verified error:', error);
     let errorMessage = 'An unknown error occurred';
-    
+
     switch (error.reason) {
       case 'INVALID_SESSION_KEY':
         errorMessage = 'The session key is invalid';
@@ -111,13 +131,13 @@ export default function VerifiedScreen() {
         errorMessage = 'Error sharing credentials';
         break;
     }
-    
+
     setResult(`Error: ${errorMessage}`);
     Alert.alert('Error', errorMessage);
   };
-  
+
   return (
-    <ScrollView style={{flex: 1}} contentContainerStyle={{paddingBottom: 50}}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 50 }}>
       <ThemedView style={styles.container}>
         <ThemedText type="title" style={styles.title}>
           Verified 1-Click Integration
@@ -182,6 +202,7 @@ export default function VerifiedScreen() {
                 <VerifiedSdk
                   sessionKey={sessionKey}
                   environment={sdkEnvironment as any}
+                  customUrl={debugOptions.environment === FeatureEnvEnum.Custom ? debugOptions.customUrl : undefined}
                   onResult={handleResult}
                   onError={handleError}
                   isLoading={isLoading}
