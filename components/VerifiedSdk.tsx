@@ -83,14 +83,34 @@ const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(
       origin = VERIFIED_ORIGINS[environment] || VERIFIED_ORIGINS.production;
     }
 
-    // Only construct the URL if we have a valid session key and origin
+    console.log('Environment:', environment);
+    console.log('Origin:', origin);
+    console.log('Custom URL:', customUrl);
+
+    // Always log values for debugging purposes
+    console.log('SessionKey available:', !!sessionKey);
+
+    // Construct the URL if possible, even with incomplete data for debugging
     let urlString = '';
-    if (sessionKey && origin) {
-      const url = new URL(`${origin}/sdk/client`);
-      url.searchParams.append('sessionKey', sessionKey);
-      console.log('SDK URL:', url.toString());
-      urlString = url.toString();
-    } else {
+    try {
+      if (origin) {
+        const url = new URL(`${origin}/sdk/client`);
+        if (sessionKey) {
+          url.searchParams.append('sessionKey', sessionKey);
+        } else {
+          console.log('Warning: No session key provided');
+        }
+        urlString = url.toString();
+        console.log('SDK URL:', urlString);
+      } else {
+        console.log('Error: No valid origin to build URL');
+      }
+    } catch (e) {
+      console.error('Error building URL:', e);
+    }
+
+    // Log validation state
+    if (!sessionKey || !origin) {
       console.log('Missing required props:', !sessionKey ? 'sessionKey' : 'valid origin');
     }
 

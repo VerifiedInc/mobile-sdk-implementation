@@ -73,6 +73,53 @@ export default function VerifiedScreen() {
     refreshSessionKey();
   };
 
+  useEffect(() => {
+    console.log(`customUrl changed to: ${debugOptions.customUrl}`);
+  }, [debugOptions.customUrl]);
+
+  /**
+   * Gets the appropriate URL for the SDK based on the environment
+   * Maps feature environments to their corresponding SDK environments
+   */
+  const getSdkUrl = () => {
+    // Handle custom URL case
+    if (debugOptions.environment === FeatureEnvEnum.Custom && debugOptions.customUrl) {
+      return debugOptions.customUrl;
+    }
+
+    // For standard environments, we'll let the SDK handle the URLs
+    // based on the environment passed to it
+    return undefined;
+  };
+  
+  /**
+   * Maps the FeatureEnvEnum to appropriate SDK environment string
+   * This ensures proper mapping between our environment types and SDK's expected values
+   */
+  const getProperSdkEnvironment = (): string => {
+    switch (debugOptions.environment) {
+      case FeatureEnvEnum.Local:
+        return 'local';
+      case FeatureEnvEnum.Dev:
+        return 'dev';
+      case FeatureEnvEnum.Staging:
+        return 'staging';
+      case FeatureEnvEnum.Sandbox:
+        return 'sandbox';
+      case FeatureEnvEnum.Production:
+        return 'production';
+      case FeatureEnvEnum.Custom:
+        return 'custom';
+      // Handle legacy values
+      case FeatureEnvEnum.Primary:
+        return 'local'; // Primary maps to local
+      case FeatureEnvEnum.Secondary:
+        return 'dev';  // Secondary maps to dev
+      default:
+        return 'local'; // Default to local
+    }
+  };
+
   /**
    * Auto-refresh effect that handles session key refresh on error
    * Implements retry logic with limits and delay
@@ -202,12 +249,8 @@ export default function VerifiedScreen() {
                 </ThemedText>
                 <VerifiedSdk
                   sessionKey={sessionKey}
-                  environment={sdkEnvironment as any}
-                  customUrl={
-                    debugOptions.environment === FeatureEnvEnum.Custom
-                      ? debugOptions.customUrl
-                      : undefined
-                  }
+                  environment={getProperSdkEnvironment()}
+                  customUrl={getSdkUrl()}
                   onResult={handleResult}
                   onError={handleError}
                   isLoading={isLoading}

@@ -1,24 +1,39 @@
 import { useState, useCallback, useEffect } from 'react';
 
 export enum FeatureEnvEnum {
+  Local = 'local',
+  Dev = 'dev',
+  Staging = 'staging',
+  Sandbox = 'sandbox',
+  Production = 'production',
+  Custom = 'custom',
+  // Keep backward compatibility
   Primary = 'primary',
   Secondary = 'secondary',
-  Custom = 'custom',
 }
 
 const DEFAULT_API_URLS = {
+  [FeatureEnvEnum.Local]: 'http://localhost:3010',
+  [FeatureEnvEnum.Dev]: 'https://core-api.dev-verifiedinc.com/v2',
+  [FeatureEnvEnum.Staging]: 'https://core-api.staging-verifiedinc.com/v2',
+  [FeatureEnvEnum.Sandbox]: 'https://core-api.sandbox-verifiedinc.com/v2',
+  [FeatureEnvEnum.Production]: 'https://api.verified.inc',
+  [FeatureEnvEnum.Custom]: '',
+  // Keep backward compatibility
   [FeatureEnvEnum.Primary]: 'https://core-api.dev-verifiedinc.com/v2',
   [FeatureEnvEnum.Secondary]: 'https://core-api.dev-verifiedinc.com/v2',
-  [FeatureEnvEnum.Custom]: '',
-  // Production endpoints (commented out for local development)
-  // [FeatureEnvEnum.Primary]: 'https://api.verified.inc',
-  // [FeatureEnvEnum.Secondary]: 'https://api.sandbox-verifiedinc.com',
 };
 
 const DEFAULT_SDK_ENVIRONMENTS = {
+  [FeatureEnvEnum.Local]: 'local',
+  [FeatureEnvEnum.Dev]: 'dev',
+  [FeatureEnvEnum.Staging]: 'staging',
+  [FeatureEnvEnum.Sandbox]: 'sandbox',
+  [FeatureEnvEnum.Production]: 'production',
+  [FeatureEnvEnum.Custom]: 'custom',
+  // Keep backward compatibility
   [FeatureEnvEnum.Primary]: 'local',
   [FeatureEnvEnum.Secondary]: 'dev',
-  [FeatureEnvEnum.Custom]: 'local',
 };
 
 const getBaseUrl = (environment: FeatureEnvEnum, customUrl?: string): string => {

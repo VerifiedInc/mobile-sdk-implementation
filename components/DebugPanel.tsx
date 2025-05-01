@@ -9,7 +9,7 @@ import {
   Platform,
   KeyboardAvoidingView,
 } from 'react-native';
-import { Picker } from '@react-native-picker/picker';
+// Using simple TouchableOpacity-based dropdown instead of Picker
 import { FeatureEnvEnum } from '@/hooks/useSessionKey';
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
@@ -24,14 +24,13 @@ interface DebugPanelProps {
 }
 
 export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
-  const [environment, setEnvironment] = useState<FeatureEnvEnum>(FeatureEnvEnum.Primary);
+  const [environment, setEnvironment] = useState<FeatureEnvEnum>(FeatureEnvEnum.Local);
   const [phoneNumber, setPhoneNumber] = useState<string>('');
   const [customUrl, setCustomUrl] = useState<string>('http://localhost:3010');
   const [isExpanded, setIsExpanded] = useState<boolean>(true);
-  const [pickerVisible, setPickerVisible] = useState<boolean>(false);
+  const [showOptions, setShowOptions] = useState<boolean>(false);
 
   const handleStart = () => {
-    setPickerVisible(false);
     onStart({
       environment,
       phoneNumber,
@@ -41,12 +40,23 @@ export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
 
   const getEnvironmentLabel = (env: FeatureEnvEnum): string => {
     switch (env) {
-      case FeatureEnvEnum.Primary:
-        return 'Primary (localhost)';
-      case FeatureEnvEnum.Secondary:
-        return 'Secondary (dev)';
+      case FeatureEnvEnum.Local:
+        return 'Local (localhost:3070)';
+      case FeatureEnvEnum.Dev:
+        return 'Dev (dev-verifiedinc)';
+      case FeatureEnvEnum.Staging:
+        return 'Staging (staging-verifiedinc)';
+      case FeatureEnvEnum.Sandbox:
+        return 'Sandbox (sandbox-verifiedinc)';
+      case FeatureEnvEnum.Production:
+        return 'Production (verified.inc)';
       case FeatureEnvEnum.Custom:
         return 'Custom URL';
+      // Keep backward compatibility
+      case FeatureEnvEnum.Primary:
+        return 'Primary (localhost - Legacy)';
+      case FeatureEnvEnum.Secondary:
+        return 'Secondary (dev - Legacy)';
       default:
         return 'Select Environment';
     }
@@ -71,29 +81,41 @@ export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
           <ScrollView style={styles.scrollContent} keyboardShouldPersistTaps="handled">
             <ThemedView style={styles.formGroup}>
               <ThemedText>Environment</ThemedText>
-              <TouchableOpacity
-                style={styles.pickerButton}
-                onPress={() => setPickerVisible(!pickerVisible)}
-              >
-                <ThemedText>{getEnvironmentLabel(environment)}</ThemedText>
-              </TouchableOpacity>
-
-              {pickerVisible && (
-                <View style={styles.pickerContainer}>
-                  <Picker
-                    selectedValue={environment}
-                    onValueChange={value => {
-                      setEnvironment(value as FeatureEnvEnum);
-                      setPickerVisible(false);
-                    }}
-                    style={styles.picker}
-                  >
-                    <Picker.Item label="Primary (localhost)" value={FeatureEnvEnum.Primary} />
-                    <Picker.Item label="Secondary (dev)" value={FeatureEnvEnum.Secondary} />
-                    <Picker.Item label="Custom URL" value={FeatureEnvEnum.Custom} />
-                  </Picker>
-                </View>
-              )}
+              <View style={styles.selectContainer}>
+                <TouchableOpacity
+                  style={styles.selectButton}
+                  onPress={() => setShowOptions(!showOptions)}
+                >
+                  <ThemedText>{getEnvironmentLabel(environment)}</ThemedText>
+                  <Text style={styles.dropdownArrow}>▼</Text>
+                </TouchableOpacity>
+                {showOptions && (
+                  <View style={styles.optionsContainer}>
+                    <ScrollView style={styles.optionsScrollView} nestedScrollEnabled={true}>
+                      {[
+                        FeatureEnvEnum.Local,
+                        FeatureEnvEnum.Dev,
+                        FeatureEnvEnum.Staging,
+                        FeatureEnvEnum.Sandbox,
+                        FeatureEnvEnum.Production,
+                      ].map(env => (
+                        <TouchableOpacity
+                          key={env}
+                          style={[styles.optionItem, environment === env && styles.selectedItem]}
+                          onPress={() => {
+                            setEnvironment(env);
+                            setShowOptions(false);
+                          }}
+                        >
+                          <ThemedText style={environment === env ? styles.selectedItemText : null}>
+                            {getEnvironmentLabel(env)}
+                          </ThemedText>
+                        </TouchableOpacity>
+                      ))}
+                    </ScrollView>
+                  </View>
+                )}
+              </View>
             </ThemedView>
 
             {environment === FeatureEnvEnum.Custom && (
@@ -146,36 +168,62 @@ const styles = StyleSheet.create({
     backgroundColor: '#f0f0f0',
   },
   scrollContent: {
-    maxHeight: 300,
+    minHeight: 350,
   },
   formGroup: {
     padding: 10,
     marginBottom: 10,
   },
-  pickerContainer: {
+  selectContainer: {
     marginTop: 5,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 4,
-    backgroundColor: '#fff',
-    zIndex: 999,
-    elevation: 3,
-    position: 'absolute',
-    width: '100%',
-    top: 75,
+    position: 'relative',
+    zIndex: 2,
   },
-  picker: {
-    height: 150,
-  },
-  pickerButton: {
-    marginTop: 5,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 4,
-    backgroundColor: '#fff',
+  selectButton: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     height: 40,
-    justifyContent: 'center',
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 4,
+    backgroundColor: '#fff',
+  },
+  dropdownArrow: {
+    fontSize: 12,
+    color: '#666',
+  },
+  optionsContainer: {
+    position: 'absolute',
+    top: 42,
+    left: 0,
+    right: 0,
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 4,
+    backgroundColor: '#fff',
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    zIndex: 3,
+  },
+  optionsScrollView: {
+    maxHeight: 300, // Increased from 200px to 300px
+  },
+  optionItem: {
+    padding: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  selectedItem: {
+    backgroundColor: '#e3f2fd',
+  },
+  selectedItemText: {
+    fontWeight: 'bold',
+    color: '#2196F3',
   },
   input: {
     height: 40,
