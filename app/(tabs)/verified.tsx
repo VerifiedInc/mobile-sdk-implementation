@@ -249,7 +249,7 @@ export default function VerifiedScreen() {
                 </ThemedText>
                 <VerifiedSdk
                   sessionKey={sessionKey}
-                  environment={getProperSdkEnvironment()}
+                  environment={getProperSdkEnvironment() as 'local' | 'dev' | 'staging' | 'sandbox' | 'production' | 'custom'}
                   customUrl={getSdkUrl()}
                   onResult={handleResult}
                   onError={handleError}
