@@ -1,3 +1,3 @@
 declare module '@env' {
-  export const VERIFIED_API_KEY: string;
+  export const EXPO_PUBLIC_VERIFIED_API_KEY: string;
 }

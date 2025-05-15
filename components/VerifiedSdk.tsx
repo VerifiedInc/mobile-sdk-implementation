@@ -1,6 +1,39 @@
-import React, { useRef, useState, useEffect, forwardRef, useLayoutEffect } from 'react';
+import React, { useRef, useState, useEffect, forwardRef, useLayoutEffect, Component, ReactNode } from 'react';
 import { View, StyleSheet, ActivityIndicator, Platform, Text } from 'react-native';
 import { WebView } from 'react-native-webview';
+
+// Error Boundary for WebView
+interface ErrorBoundaryProps {
+  children: ReactNode;
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+  error: Error | null;
+}
+
+class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  state = { hasError: false, error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: any) {
+    console.error('WebView Error:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError && this.state.error) {
+      return (
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorText}>Error: {this.state.error.message || 'Something went wrong'}</Text>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 // Constants for Verified service
 const VERIFIED_ORIGINS = {
@@ -36,7 +69,7 @@ const ERROR_REASONS = {
 };
 
 // Define the props interface
-interface VerifiedSdkProps {
+interface VerifiedWidgetProps {
   sessionKey?: string;
   environment?: 'local' | 'dev' | 'staging' | 'sandbox' | 'production' | 'custom';
   customUrl?: string; // Add customUrl prop
@@ -50,7 +83,7 @@ interface VerifiedSdkProps {
 // Define a default height for the container
 const DEFAULT_CONTAINER_HEIGHT = 326; // Minimum height as in the web SDK
 
-const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(
+const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
   (
     {
       sessionKey,
@@ -202,16 +235,28 @@ const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(
     // Define all hooks first, before any conditional returns
     // This ensures hooks are always called in the same order
     useEffect(() => {
-      console.log('VerifiedSdk useEffect', sessionKey, error);
-      if (!sessionKey || typeof sessionKey !== 'string') {
-        console.error('Invalid session key:', sessionKey);
-        onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
-      }
+      let mounted = true;
+      const validateSession = () => {
+        if (!mounted) return;
 
-      if (error) {
-        console.error('Error:', error);
-        onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
-      }
+        console.log('VerifiedWidget useEffect', sessionKey, error);
+        if (!sessionKey || typeof sessionKey !== 'string') {
+          console.error('Invalid session key:', sessionKey);
+          onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
+        }
+
+        if (error) {
+          console.error('Error:', error);
+          onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
+        }
+      };
+
+      validateSession();
+
+      return () => {
+        mounted = false;
+        // No need to manually cleanup ref as it will be handled by React
+      };
     }, [sessionKey, error, onError]);
 
     // Now handle conditional rendering after all hooks are defined
@@ -256,39 +301,65 @@ const VerifiedSdk = forwardRef<WebView, VerifiedSdkProps>(
       default: undefined,
     });
 
+    // Validate URL before rendering WebView
+    if (!urlString || !urlString.startsWith('http')) {
+      return (
+        <View style={[styles.container, styles.errorContainer, style]}>
+          <Text style={styles.errorText}>Error: Invalid URL configuration</Text>
+        </View>
+      );
+    }
+
     return (
       <View
         ref={webViewContainerRef}
         style={[styles.container, { height: heightRef.current }, style]}
       >
-        <WebView
-          ref={ref}
-          source={{ uri: urlString }}
-          style={styles.webview}
-          originWhitelist={['*']}
-          javaScriptEnabled={true}
-          domStorageEnabled={true}
-          injectedJavaScript={injectedJavaScript}
-          onMessage={handleMessage}
-          onLoadEnd={handleLoadEnd}
-          userAgent={userAgent}
-          // Security settings
-          allowsInlineMediaPlayback={true}
-          mediaPlaybackRequiresUserAction={true}
-          // iOS specific props
-          allowsBackForwardNavigationGestures={false}
-          // Android specific props
-          allowFileAccess={false}
-          allowUniversalAccessFromFileURLs={false}
-          allowFileAccessFromFileURLs={false}
-          // Prevent navigation away from the Verified service
-          onShouldStartLoadWithRequest={request => {
-            // Allow the initial load and same-origin navigation
-            const requestUrl = new URL(request.url);
-            return requestUrl.origin === origin || request.url === urlString;
-          }}
-          webviewDebuggingEnabled={true}
-        />
+        <ErrorBoundary>
+          <WebView
+            ref={ref}
+            source={{ uri: urlString }}
+            style={styles.webview}
+            originWhitelist={['*']}
+            javaScriptEnabled={true}
+            domStorageEnabled={true}
+            injectedJavaScript={injectedJavaScript}
+            onMessage={handleMessage}
+            onLoadEnd={handleLoadEnd}
+            onError={(syntheticEvent) => {
+              const { nativeEvent } = syntheticEvent;
+              console.warn('WebView error:', nativeEvent);
+              onError && onError({ reason: 'WEBVIEW_LOAD_ERROR', details: nativeEvent });
+            }}
+            onHttpError={(syntheticEvent) => {
+              const { nativeEvent } = syntheticEvent;
+              console.warn('WebView HTTP error:', nativeEvent);
+              onError && onError({ reason: 'WEBVIEW_HTTP_ERROR', details: nativeEvent });
+            }}
+            userAgent={userAgent}
+            // Security settings
+            allowsInlineMediaPlayback={true}
+            mediaPlaybackRequiresUserAction={true}
+            // iOS specific props
+            allowsBackForwardNavigationGestures={false}
+            // Android specific props
+            allowFileAccess={false}
+            allowUniversalAccessFromFileURLs={false}
+            allowFileAccessFromFileURLs={false}
+            // Prevent navigation away from the Verified service
+            onShouldStartLoadWithRequest={request => {
+              try {
+                // Allow the initial load and same-origin navigation
+                const requestUrl = new URL(request.url);
+                return requestUrl.origin === origin || request.url === urlString;
+              } catch (error) {
+                console.error('Error parsing URL:', error);
+                return false;
+              }
+            }}
+            webviewDebuggingEnabled={true}
+          />
+        </ErrorBoundary>
       </View>
     );
   }
@@ -338,4 +409,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default VerifiedSdk;
+export default VerifiedWidget;
