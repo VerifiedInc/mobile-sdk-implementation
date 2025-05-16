@@ -20,8 +20,8 @@ const DEFAULT_API_URLS = {
   [FeatureEnvEnum.Production]: 'https://api.verified.inc',
   [FeatureEnvEnum.Custom]: '',
   // Keep backward compatibility
-  [FeatureEnvEnum.Primary]: 'http://core-api.staging-verifiedinc.com/v2',
-  [FeatureEnvEnum.Secondary]: 'http://core-api.staging-verifiedinc.com/v2',
+  [FeatureEnvEnum.Primary]: 'https://core-api.sandbox-verifiedinc.com/v2',
+  [FeatureEnvEnum.Secondary]: 'https://core-api.sandbox-verifiedinc.com/v2',
 };
 
 const DEFAULT_SDK_ENVIRONMENTS = {
@@ -61,11 +61,15 @@ export async function getSessionKey(
 
   try {
     console.log(`Fetching session key from ${getBaseUrl(environment, customUrl)}/client/1-click`);
+
+    console.log(`Headers: ${JSON.stringify(headers)}`);
     const response = await fetch(`${getBaseUrl(environment, customUrl)}/client/1-click`, {
       method: 'POST',
       headers,
       body: phoneNumber ? JSON.stringify(payload) : undefined,
     });
+
+    console.log('Response:', response);
 
     if (!response.ok) {
       throw new Error(`HTTP error! Status: ${response.status}`);

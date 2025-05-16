@@ -25,11 +25,10 @@ export default function VerifiedScreen() {
   });
 
   // API key is loaded from environment variables
-  const apiKey = "cdLh5NGu6h0SWJwep/Kl1vdSh457k5Y/n0x4usHN8NM=";
+  const apiKey = "vqOMs7pr6stsMz1SaSiHkAeFQwI778aMR4uCT/1eQMk=";
   // Use the session key hook with autoInitialize set to false
   const {
     sessionKey,
-    sdkEnvironment,
     isLoading,
     error,
     refreshSessionKey,
