@@ -1,5 +1,5 @@
-import React, { useRef, useState, useEffect, forwardRef, useLayoutEffect, Component, ReactNode } from 'react';
-import { View, StyleSheet, ActivityIndicator, Platform, Text } from 'react-native';
+import React, { Component, forwardRef, ReactNode, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 // Error Boundary for WebView
@@ -37,11 +37,8 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 
 // Constants for Verified service
 const VERIFIED_ORIGINS = {
-  local: 'http://localhost:3070',
-  dev: 'https://1-click.dev-verifiedinc.com', // Alias for development
-  staging: 'https://1-click.staging-verifiedinc.com',
-  sandbox: 'https://1-click.sandbox-verifiedinc.com',
-  production: 'https://1-click.verified.inc',
+  primary: 'https://1-click.sandbox-verifiedinc.com',
+  secondary: 'https://1-click.dev-verifiedinc.com', // Alias for development
   custom: '', // Will be overridden with customUrl
 };
 
@@ -71,7 +68,7 @@ const ERROR_REASONS = {
 // Define the props interface
 interface VerifiedWidgetProps {
   sessionKey?: string;
-  environment?: 'local' | 'dev' | 'staging' | 'sandbox' | 'production' | 'custom';
+  environment?: 'primary' | 'secondary' | 'custom';
   customUrl?: string; // Add customUrl prop
   onResult?: (result: any) => void;
   onError?: (error: any) => void;
@@ -87,7 +84,7 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
   (
     {
       sessionKey,
-      environment = 'local',
+      environment = 'primary',
       customUrl,
       onResult,
       onError,

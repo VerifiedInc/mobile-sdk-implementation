@@ -96,25 +96,15 @@ export default function VerifiedScreen() {
    */
   const getProperSdkEnvironment = (): string => {
     switch (debugOptions.environment) {
-      case FeatureEnvEnum.Local:
-        return 'local';
-      case FeatureEnvEnum.Dev:
-        return 'dev';
-      case FeatureEnvEnum.Staging:
-        return 'staging';
-      case FeatureEnvEnum.Sandbox:
-        return 'sandbox';
-      case FeatureEnvEnum.Production:
-        return 'production';
       case FeatureEnvEnum.Custom:
         return 'custom';
       // Handle legacy values
       case FeatureEnvEnum.Primary:
-        return 'local'; // Primary maps to local
+        return 'primary'; // Primary maps to local
       case FeatureEnvEnum.Secondary:
-        return 'dev'; // Secondary maps to dev
+        return 'secondary'; // Secondary maps to dev
       default:
-        return 'local'; // Default to local
+        return 'primary'; // Default to local
     }
   };
 
@@ -247,7 +237,7 @@ export default function VerifiedScreen() {
                 </ThemedText>
                 <VerifiedWidget
                   sessionKey={sessionKey}
-                  environment={getProperSdkEnvironment() as 'local' | 'dev' | 'staging' | 'sandbox' | 'production' | 'custom'}
+                  environment={getProperSdkEnvironment() as 'primary' | 'secondary' | 'custom'}
                   customUrl={getSdkUrl()}
                   onResult={handleResult}
                   onError={handleError}
