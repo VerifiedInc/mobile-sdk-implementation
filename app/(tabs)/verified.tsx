@@ -30,8 +30,8 @@ export default function VerifiedScreen() {
     customUrl: 'http://core-api.staging-verifiedinc.com/',
   });
 
-  // API key is loaded from environment variables
-  const apiKey = "vqOMs7pr6stsMz1SaSiHkAeFQwI778aMR4uCT/1eQMk=";
+  // API key from environment variables
+  const apiKey = process.env.EXPO_PUBLIC_VERIFIED_API_KEY;
   // Use the session key hook with autoInitialize set to false
   const {
     sessionKey,
