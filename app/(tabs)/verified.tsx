@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { StyleSheet, Alert, TouchableOpacity, ScrollView } from 'react-native';
+import DebugPanel from '@/components/DebugPanel';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
-import VerifiedSdk from '@/components/VerifiedSdk';
-import DebugPanel from '@/components/DebugPanel';
-import { useSessionKey, FeatureEnvEnum } from '@/hooks/useSessionKey';
-import { VERIFIED_API_KEY } from '@env';
+import VerifiedWidget from '@/components/VerifiedWidget';
+import { FeatureEnvEnum, useSessionKey } from '@/hooks/useSessionKey';
+import { useEffect, useState } from 'react';
+import { Alert, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 
 export default function VerifiedScreen() {
   // State management
@@ -22,11 +21,11 @@ export default function VerifiedScreen() {
   }>({
     environment: FeatureEnvEnum.Primary,
     phoneNumber: '',
-    customUrl: 'http://core-api.dev-verifiedinc.com/',
+    customUrl: 'http://core-api.staging-verifiedinc.com/',
   });
 
   // API key is loaded from environment variables
-  const apiKey = VERIFIED_API_KEY;
+  const apiKey = "cdLh5NGu6h0SWJwep/Kl1vdSh457k5Y/n0x4usHN8NM=";
   // Use the session key hook with autoInitialize set to false
   const {
     sessionKey,
@@ -247,7 +246,7 @@ export default function VerifiedScreen() {
                 <ThemedText type="subtitle" style={styles.sdkTitle}>
                   Verified SDK:
                 </ThemedText>
-                <VerifiedSdk
+                <VerifiedWidget
                   sessionKey={sessionKey}
                   environment={getProperSdkEnvironment() as 'local' | 'dev' | 'staging' | 'sandbox' | 'production' | 'custom'}
                   customUrl={getSdkUrl()}

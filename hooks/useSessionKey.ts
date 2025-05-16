@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export enum FeatureEnvEnum {
   Local = 'local',
@@ -20,8 +20,8 @@ const DEFAULT_API_URLS = {
   [FeatureEnvEnum.Production]: 'https://api.verified.inc',
   [FeatureEnvEnum.Custom]: '',
   // Keep backward compatibility
-  [FeatureEnvEnum.Primary]: 'https://core-api.dev-verifiedinc.com/v2',
-  [FeatureEnvEnum.Secondary]: 'https://core-api.dev-verifiedinc.com/v2',
+  [FeatureEnvEnum.Primary]: 'http://core-api.staging-verifiedinc.com/v2',
+  [FeatureEnvEnum.Secondary]: 'http://core-api.staging-verifiedinc.com/v2',
 };
 
 const DEFAULT_SDK_ENVIRONMENTS = {
