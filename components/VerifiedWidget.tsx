@@ -1,3 +1,8 @@
+/**
+ * VerifiedWidget - A React Native component that integrates with Verified's 1-Click service
+ * through a WebView. It handles session management, resizing, and communication with the
+ * Verified SDK.
+ */
 import React, { Component, forwardRef, ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -35,7 +40,8 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   }
 }
 
-// Constants for Verified service
+// Service URLs for different environments
+// These are the trusted origins for the WebView to communicate with
 const VERIFIED_ORIGINS = {
   primary: 'https://1-click.sandbox-verifiedinc.com',
   secondary: 'https://1-click.dev-verifiedinc.com', // Alias for development
@@ -77,8 +83,9 @@ interface VerifiedWidgetProps {
   error?: Error | null;
 }
 
-// Define a default height for the container
-const DEFAULT_CONTAINER_HEIGHT = 326; // Minimum height as in the web SDK
+// Default container height in pixels
+// This matches the web SDK's minimum height requirement to prevent layout shifts
+const DEFAULT_CONTAINER_HEIGHT = 326;
 
 const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
   (
@@ -161,7 +168,8 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
     })();
   `;
 
-    // Handle messages from the WebView
+    // Process messages received from the Verified SDK WebView
+    // These include events like session validation, viewport resizing, and verification results
     const handleMessage = (event: any) => {
       try {
         const message = JSON.parse(event.nativeEvent.data);

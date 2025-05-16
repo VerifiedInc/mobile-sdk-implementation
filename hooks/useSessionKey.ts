@@ -1,5 +1,10 @@
+/**
+ * useSessionKey Hook - Manages session key generation and state for the Verified 1-Click service.
+ * This hook handles the communication with Verified's API to create and manage verification sessions.
+ */
 import { useCallback, useEffect, useState } from 'react';
 
+// Available environments for the Verified service
 export enum FeatureEnvEnum {
   Custom = 'custom',
   // Keep backward compatibility
@@ -7,6 +12,8 @@ export enum FeatureEnvEnum {
   Secondary = 'secondary',
 }
 
+// API endpoints for different environments
+// These are used to generate session keys for verification
 const DEFAULT_API_URLS = {
   [FeatureEnvEnum.Custom]: '',
   // Keep backward compatibility
@@ -14,6 +21,8 @@ const DEFAULT_API_URLS = {
   [FeatureEnvEnum.Secondary]: 'https://core-api.sandbox-verifiedinc.com/v2',
 };
 
+// Mapping between our environment enum and SDK environment strings
+// This ensures proper environment selection in the SDK
 const DEFAULT_SDK_ENVIRONMENTS = {
   [FeatureEnvEnum.Custom]: 'custom',
   // Keep backward compatibility
@@ -28,6 +37,13 @@ const getBaseUrl = (environment: FeatureEnvEnum, customUrl?: string): string => 
   return DEFAULT_API_URLS[environment] || DEFAULT_API_URLS[FeatureEnvEnum.Primary];
 };
 
+/**
+ * Generates a session key by making an authenticated request to Verified's API
+ * @param apiKey - The API key for authentication
+ * @param environment - Target environment for the session
+ * @param phoneNumber - Optional phone number for pre-filling the verification form
+ * @param customUrl - Optional custom API URL for development/testing
+ */
 export async function getSessionKey(
   apiKey: string,
   environment: FeatureEnvEnum = FeatureEnvEnum.Primary,

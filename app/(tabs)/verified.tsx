@@ -6,6 +6,11 @@ import { FeatureEnvEnum, useSessionKey } from '@/hooks/useSessionKey';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 
+/**
+ * VerifiedScreen - Main screen for the Verified 1-Click integration
+ * This component provides a debug interface for testing different environments
+ * and displays the verification widget with session management.
+ */
 export default function VerifiedScreen() {
   // State management
   const [result, setResult] = useState<string | null>(null);
@@ -13,7 +18,8 @@ export default function VerifiedScreen() {
   const [isRetrying, setIsRetrying] = useState<boolean>(false);
   const [sessionStarted, setSessionStarted] = useState<boolean>(false);
 
-  // Debug options state
+  // Debug panel configuration
+  // Controls environment selection, phone number input, and custom API URL
   const [debugOptions, setDebugOptions] = useState<{
     environment: FeatureEnvEnum;
     phoneNumber: string;
