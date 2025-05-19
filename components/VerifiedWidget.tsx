@@ -1,5 +1,10 @@
-import React, { useRef, useState, useEffect, forwardRef, useLayoutEffect, Component, ReactNode } from 'react';
-import { View, StyleSheet, ActivityIndicator, Platform, Text } from 'react-native';
+/**
+ * VerifiedWidget - A React Native component that integrates with Verified's 1-Click service
+ * through a WebView. It handles session management, resizing, and communication with the
+ * Verified SDK.
+ */
+import React, { Component, forwardRef, ReactNode, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 // Error Boundary for WebView
@@ -35,13 +40,11 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   }
 }
 
-// Constants for Verified service
+// Service URLs for different environments
+// These are the trusted origins for the WebView to communicate with
 const VERIFIED_ORIGINS = {
-  local: 'http://localhost:3070',
-  dev: 'https://1-click.dev-verifiedinc.com', // Alias for development
-  staging: 'https://1-click.staging-verifiedinc.com',
-  sandbox: 'https://1-click.sandbox-verifiedinc.com',
-  production: 'https://1-click.verified.inc',
+  primary: 'https://1-click.sandbox-verifiedinc.com',
+  secondary: 'https://1-click.dev-verifiedinc.com', // Alias for development
   custom: '', // Will be overridden with customUrl
 };
 
@@ -71,7 +74,7 @@ const ERROR_REASONS = {
 // Define the props interface
 interface VerifiedWidgetProps {
   sessionKey?: string;
-  environment?: 'local' | 'dev' | 'staging' | 'sandbox' | 'production' | 'custom';
+  environment?: 'primary' | 'secondary' | 'custom';
   customUrl?: string; // Add customUrl prop
   onResult?: (result: any) => void;
   onError?: (error: any) => void;
@@ -80,14 +83,15 @@ interface VerifiedWidgetProps {
   error?: Error | null;
 }
 
-// Define a default height for the container
-const DEFAULT_CONTAINER_HEIGHT = 326; // Minimum height as in the web SDK
+// Default container height in pixels
+// This matches the web SDK's minimum height requirement to prevent layout shifts
+const DEFAULT_CONTAINER_HEIGHT = 326;
 
 const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
   (
     {
       sessionKey,
-      environment = 'local',
+      environment = 'primary',
       customUrl,
       onResult,
       onError,
@@ -164,7 +168,8 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
     })();
   `;
 
-    // Handle messages from the WebView
+    // Process messages received from the Verified SDK WebView
+    // These include events like session validation, viewport resizing, and verification results
     const handleMessage = (event: any) => {
       try {
         const message = JSON.parse(event.nativeEvent.data);

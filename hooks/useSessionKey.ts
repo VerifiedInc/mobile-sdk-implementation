@@ -1,35 +1,29 @@
+/**
+ * useSessionKey Hook - Manages session key generation and state for the Verified 1-Click service.
+ * This hook handles the communication with Verified's API to create and manage verification sessions.
+ */
 import { useCallback, useEffect, useState } from 'react';
 
+// Available environments for the Verified service
 export enum FeatureEnvEnum {
-  Local = 'local',
-  Dev = 'dev',
-  Staging = 'staging',
-  Sandbox = 'sandbox',
-  Production = 'production',
   Custom = 'custom',
   // Keep backward compatibility
   Primary = 'primary',
   Secondary = 'secondary',
 }
 
+// API endpoints for different environments
+// These are used to generate session keys for verification
 const DEFAULT_API_URLS = {
-  [FeatureEnvEnum.Local]: 'http://localhost:3010',
-  [FeatureEnvEnum.Dev]: 'https://core-api.dev-verifiedinc.com/v2',
-  [FeatureEnvEnum.Staging]: 'https://core-api.staging-verifiedinc.com/v2',
-  [FeatureEnvEnum.Sandbox]: 'https://core-api.sandbox-verifiedinc.com/v2',
-  [FeatureEnvEnum.Production]: 'https://api.verified.inc',
   [FeatureEnvEnum.Custom]: '',
   // Keep backward compatibility
-  [FeatureEnvEnum.Primary]: 'http://core-api.staging-verifiedinc.com/v2',
-  [FeatureEnvEnum.Secondary]: 'http://core-api.staging-verifiedinc.com/v2',
+  [FeatureEnvEnum.Primary]: 'https://core-api.sandbox-verifiedinc.com/v2',
+  [FeatureEnvEnum.Secondary]: 'https://core-api.sandbox-verifiedinc.com/v2',
 };
 
+// Mapping between our environment enum and SDK environment strings
+// This ensures proper environment selection in the SDK
 const DEFAULT_SDK_ENVIRONMENTS = {
-  [FeatureEnvEnum.Local]: 'local',
-  [FeatureEnvEnum.Dev]: 'dev',
-  [FeatureEnvEnum.Staging]: 'staging',
-  [FeatureEnvEnum.Sandbox]: 'sandbox',
-  [FeatureEnvEnum.Production]: 'production',
   [FeatureEnvEnum.Custom]: 'custom',
   // Keep backward compatibility
   [FeatureEnvEnum.Primary]: 'local',
@@ -43,6 +37,13 @@ const getBaseUrl = (environment: FeatureEnvEnum, customUrl?: string): string => 
   return DEFAULT_API_URLS[environment] || DEFAULT_API_URLS[FeatureEnvEnum.Primary];
 };
 
+/**
+ * Generates a session key by making an authenticated request to Verified's API
+ * @param apiKey - The API key for authentication
+ * @param environment - Target environment for the session
+ * @param phoneNumber - Optional phone number for pre-filling the verification form
+ * @param customUrl - Optional custom API URL for development/testing
+ */
 export async function getSessionKey(
   apiKey: string,
   environment: FeatureEnvEnum = FeatureEnvEnum.Primary,
@@ -61,11 +62,15 @@ export async function getSessionKey(
 
   try {
     console.log(`Fetching session key from ${getBaseUrl(environment, customUrl)}/client/1-click`);
+
+    console.log(`Headers: ${JSON.stringify(headers)}`);
     const response = await fetch(`${getBaseUrl(environment, customUrl)}/client/1-click`, {
       method: 'POST',
       headers,
       body: phoneNumber ? JSON.stringify(payload) : undefined,
     });
+
+    console.log('Response:', response);
 
     if (!response.ok) {
       throw new Error(`HTTP error! Status: ${response.status}`);

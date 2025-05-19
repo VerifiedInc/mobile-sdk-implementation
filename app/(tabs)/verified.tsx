@@ -6,6 +6,11 @@ import { FeatureEnvEnum, useSessionKey } from '@/hooks/useSessionKey';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 
+/**
+ * VerifiedScreen - Main screen for the Verified 1-Click integration
+ * This component provides a debug interface for testing different environments
+ * and displays the verification widget with session management.
+ */
 export default function VerifiedScreen() {
   // State management
   const [result, setResult] = useState<string | null>(null);
@@ -13,7 +18,8 @@ export default function VerifiedScreen() {
   const [isRetrying, setIsRetrying] = useState<boolean>(false);
   const [sessionStarted, setSessionStarted] = useState<boolean>(false);
 
-  // Debug options state
+  // Debug panel configuration
+  // Controls environment selection, phone number input, and custom API URL
   const [debugOptions, setDebugOptions] = useState<{
     environment: FeatureEnvEnum;
     phoneNumber: string;
@@ -24,12 +30,11 @@ export default function VerifiedScreen() {
     customUrl: 'http://core-api.staging-verifiedinc.com/',
   });
 
-  // API key is loaded from environment variables
-  const apiKey = "cdLh5NGu6h0SWJwep/Kl1vdSh457k5Y/n0x4usHN8NM=";
+  // API key from environment variables
+  const apiKey = process.env.EXPO_PUBLIC_VERIFIED_API_KEY;
   // Use the session key hook with autoInitialize set to false
   const {
     sessionKey,
-    sdkEnvironment,
     isLoading,
     error,
     refreshSessionKey,
@@ -97,25 +102,15 @@ export default function VerifiedScreen() {
    */
   const getProperSdkEnvironment = (): string => {
     switch (debugOptions.environment) {
-      case FeatureEnvEnum.Local:
-        return 'local';
-      case FeatureEnvEnum.Dev:
-        return 'dev';
-      case FeatureEnvEnum.Staging:
-        return 'staging';
-      case FeatureEnvEnum.Sandbox:
-        return 'sandbox';
-      case FeatureEnvEnum.Production:
-        return 'production';
       case FeatureEnvEnum.Custom:
         return 'custom';
       // Handle legacy values
       case FeatureEnvEnum.Primary:
-        return 'local'; // Primary maps to local
+        return 'primary'; // Primary maps to local
       case FeatureEnvEnum.Secondary:
-        return 'dev'; // Secondary maps to dev
+        return 'secondary'; // Secondary maps to dev
       default:
-        return 'local'; // Default to local
+        return 'primary'; // Default to local
     }
   };
 
@@ -248,7 +243,7 @@ export default function VerifiedScreen() {
                 </ThemedText>
                 <VerifiedWidget
                   sessionKey={sessionKey}
-                  environment={getProperSdkEnvironment() as 'local' | 'dev' | 'staging' | 'sandbox' | 'production' | 'custom'}
+                  environment={getProperSdkEnvironment() as 'primary' | 'secondary' | 'custom'}
                   customUrl={getSdkUrl()}
                   onResult={handleResult}
                   onError={handleError}

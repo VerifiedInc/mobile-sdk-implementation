@@ -24,7 +24,7 @@ interface DebugPanelProps {
 }
 
 export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
-  const [environment, setEnvironment] = useState<FeatureEnvEnum>(FeatureEnvEnum.Local);
+  const [environment, setEnvironment] = useState<FeatureEnvEnum>(FeatureEnvEnum.Primary);
   const [phoneNumber, setPhoneNumber] = useState<string>('');
   const [customUrl, setCustomUrl] = useState<string>('http://localhost:3010');
   const [isExpanded, setIsExpanded] = useState<boolean>(true);
@@ -40,16 +40,6 @@ export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
 
   const getEnvironmentLabel = (env: FeatureEnvEnum): string => {
     switch (env) {
-      case FeatureEnvEnum.Local:
-        return 'Local (localhost:3070)';
-      case FeatureEnvEnum.Dev:
-        return 'Dev (dev-verifiedinc)';
-      case FeatureEnvEnum.Staging:
-        return 'Staging (staging-verifiedinc)';
-      case FeatureEnvEnum.Sandbox:
-        return 'Sandbox (sandbox-verifiedinc)';
-      case FeatureEnvEnum.Production:
-        return 'Production (verified.inc)';
       case FeatureEnvEnum.Custom:
         return 'Custom URL';
       // Keep backward compatibility
@@ -93,11 +83,9 @@ export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
                   <View style={styles.optionsContainer}>
                     <ScrollView style={styles.optionsScrollView} nestedScrollEnabled={true}>
                       {[
-                        FeatureEnvEnum.Local,
-                        FeatureEnvEnum.Dev,
-                        FeatureEnvEnum.Staging,
-                        FeatureEnvEnum.Sandbox,
-                        FeatureEnvEnum.Production,
+                        FeatureEnvEnum.Primary,
+                        FeatureEnvEnum.Secondary,
+                        FeatureEnvEnum.Custom,
                       ].map(env => (
                         <TouchableOpacity
                           key={env}

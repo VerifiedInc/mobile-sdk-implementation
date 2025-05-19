@@ -10,7 +10,17 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npm install
    ```
 
-2. Start the app
+2. Set up environment variables
+
+   Copy `.env.example` to `.env` and fill in the required values:
+   ```bash
+   cp .env.example .env
+   ```
+
+   Required variables:
+   - `EXPO_PUBLIC_VERIFIED_API_KEY`: Your Verified Inc API key for session generation (depends on the environment)
+
+3. Start the app
 
    ```bash
    npx expo start
