@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -8,11 +8,11 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
+} from "react-native";
 // Using simple TouchableOpacity-based dropdown instead of Picker
-import { FeatureEnvEnum } from '@/hooks/useSessionKey';
-import { ThemedText } from './ThemedText';
-import { ThemedView } from './ThemedView';
+import { FeatureEnvEnum } from "@/hooks/useSessionKey";
+import { ThemedText } from "./ThemedText";
+import { ThemedView } from "./ThemedView";
 
 interface DebugPanelProps {
   onStart: (values: {
@@ -24,9 +24,11 @@ interface DebugPanelProps {
 }
 
 export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
-  const [environment, setEnvironment] = useState<FeatureEnvEnum>(FeatureEnvEnum.Primary);
-  const [phoneNumber, setPhoneNumber] = useState<string>('');
-  const [customUrl, setCustomUrl] = useState<string>('http://localhost:3010');
+  const [environment, setEnvironment] = useState<FeatureEnvEnum>(
+    FeatureEnvEnum.Primary
+  );
+  const [phoneNumber, setPhoneNumber] = useState<string>("");
+  const [customUrl, setCustomUrl] = useState<string>("");
   const [isExpanded, setIsExpanded] = useState<boolean>(true);
   const [showOptions, setShowOptions] = useState<boolean>(false);
 
@@ -41,14 +43,14 @@ export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
   const getEnvironmentLabel = (env: FeatureEnvEnum): string => {
     switch (env) {
       case FeatureEnvEnum.Custom:
-        return 'Custom URL';
+        return "Custom URL";
       // Keep backward compatibility
       case FeatureEnvEnum.Primary:
-        return 'Primary (localhost - Legacy)';
+        return "Primary (production)";
       case FeatureEnvEnum.Secondary:
-        return 'Secondary (dev - Legacy)';
+        return "Secondary (sandbox)";
       default:
-        return 'Select Environment';
+        return "Select Environment";
     }
   };
 
@@ -58,17 +60,26 @@ export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={{ width: '100%' }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={{ width: "100%" }}
       keyboardVerticalOffset={100}
     >
       <ThemedView style={styles.container}>
-        <TouchableOpacity style={styles.toggleHeader} onPress={togglePanel} activeOpacity={0.7}>
-          <ThemedText type="subtitle">Debug Panel {isExpanded ? '▼' : '▶'}</ThemedText>
+        <TouchableOpacity
+          style={styles.toggleHeader}
+          onPress={togglePanel}
+          activeOpacity={0.7}
+        >
+          <ThemedText type="subtitle">
+            Debug Panel {isExpanded ? "▼" : "▶"}
+          </ThemedText>
         </TouchableOpacity>
 
         {isExpanded && (
-          <ScrollView style={styles.scrollContent} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            style={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+          >
             <ThemedView style={styles.formGroup}>
               <ThemedText>Environment</ThemedText>
               <View style={styles.selectContainer}>
@@ -81,21 +92,33 @@ export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
                 </TouchableOpacity>
                 {showOptions && (
                   <View style={styles.optionsContainer}>
-                    <ScrollView style={styles.optionsScrollView} nestedScrollEnabled={true}>
+                    <ScrollView
+                      style={styles.optionsScrollView}
+                      nestedScrollEnabled={true}
+                    >
                       {[
                         FeatureEnvEnum.Primary,
                         FeatureEnvEnum.Secondary,
                         FeatureEnvEnum.Custom,
-                      ].map(env => (
+                      ].map((env) => (
                         <TouchableOpacity
                           key={env}
-                          style={[styles.optionItem, environment === env && styles.selectedItem]}
+                          style={[
+                            styles.optionItem,
+                            environment === env && styles.selectedItem,
+                          ]}
                           onPress={() => {
                             setEnvironment(env);
                             setShowOptions(false);
                           }}
                         >
-                          <ThemedText style={environment === env ? styles.selectedItemText : null}>
+                          <ThemedText
+                            style={
+                              environment === env
+                                ? styles.selectedItemText
+                                : null
+                            }
+                          >
                             {getEnvironmentLabel(env)}
                           </ThemedText>
                         </TouchableOpacity>
@@ -134,7 +157,9 @@ export default function DebugPanel({ onStart, isLoading }: DebugPanelProps) {
               onPress={handleStart}
               disabled={isLoading}
             >
-              <Text style={styles.buttonText}>{isLoading ? 'Starting...' : 'Start Session'}</Text>
+              <Text style={styles.buttonText}>
+                {isLoading ? "Starting..." : "Start Session"}
+              </Text>
             </TouchableOpacity>
           </ScrollView>
         )}
@@ -148,12 +173,12 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: "#ddd",
     zIndex: 1,
   },
   toggleHeader: {
     padding: 10,
-    backgroundColor: '#f0f0f0',
+    backgroundColor: "#f0f0f0",
   },
   scrollContent: {
     minHeight: 350,
@@ -164,35 +189,35 @@ const styles = StyleSheet.create({
   },
   selectContainer: {
     marginTop: 5,
-    position: 'relative',
+    position: "relative",
     zIndex: 2,
   },
   selectButton: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     height: 40,
     paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: '#ccc',
+    borderColor: "#ccc",
     borderRadius: 4,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
   },
   dropdownArrow: {
     fontSize: 12,
-    color: '#666',
+    color: "#666",
   },
   optionsContainer: {
-    position: 'absolute',
+    position: "absolute",
     top: 42,
     left: 0,
     right: 0,
     borderWidth: 1,
-    borderColor: '#ccc',
+    borderColor: "#ccc",
     borderRadius: 4,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
     elevation: 5,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 3.84,
@@ -204,36 +229,36 @@ const styles = StyleSheet.create({
   optionItem: {
     padding: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: "#eee",
   },
   selectedItem: {
-    backgroundColor: '#e3f2fd',
+    backgroundColor: "#e3f2fd",
   },
   selectedItemText: {
-    fontWeight: 'bold',
-    color: '#2196F3',
+    fontWeight: "bold",
+    color: "#2196F3",
   },
   input: {
     height: 40,
     borderWidth: 1,
-    borderColor: '#ccc',
+    borderColor: "#ccc",
     borderRadius: 4,
     marginTop: 5,
     paddingHorizontal: 10,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
   },
   button: {
-    backgroundColor: '#2196F3',
+    backgroundColor: "#2196F3",
     padding: 12,
     borderRadius: 4,
-    alignItems: 'center',
+    alignItems: "center",
     margin: 10,
   },
   buttonDisabled: {
-    backgroundColor: '#9E9E9E',
+    backgroundColor: "#9E9E9E",
   },
   buttonText: {
-    color: 'white',
-    fontWeight: 'bold',
+    color: "white",
+    fontWeight: "bold",
   },
 });

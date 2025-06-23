@@ -3,9 +3,22 @@
  * through a WebView. It handles session management, resizing, and communication with the
  * Verified SDK.
  */
-import React, { Component, forwardRef, ReactNode, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
-import { WebView } from 'react-native-webview';
+import React, {
+  Component,
+  forwardRef,
+  ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  ActivityIndicator,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { WebView } from "react-native-webview";
 
 // Error Boundary for WebView
 interface ErrorBoundaryProps {
@@ -25,14 +38,16 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   }
 
   componentDidCatch(error: Error, errorInfo: any) {
-    console.error('WebView Error:', error, errorInfo);
+    console.error("WebView Error:", error, errorInfo);
   }
 
   render() {
     if (this.state.hasError && this.state.error) {
       return (
         <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>Error: {this.state.error.message || 'Something went wrong'}</Text>
+          <Text style={styles.errorText}>
+            Error: {this.state.error.message || "Something went wrong"}
+          </Text>
         </View>
       );
     }
@@ -42,39 +57,39 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 
 // Service URLs for different environments
 // These are the trusted origins for the WebView to communicate with
-const VERIFIED_ORIGINS = {
-  primary: 'https://1-click.sandbox-verifiedinc.com',
-  secondary: 'https://1-click.dev-verifiedinc.com', // Alias for development
-  custom: '', // Will be overridden with customUrl
+export const VERIFIED_ORIGINS = {
+  primary: "https://1-click.verified.inc",
+  secondary: "https://1-click.sandbox-verifiedinc.com",
+  custom: "",
 };
 
-const EVENT_SOURCE = 'Verified.Client';
+const EVENT_SOURCE = "Verified.Client";
 
 const EVENT_TYPES = {
-  VIEWPORT_READY: 'VERIFIED_CLIENT_SDK_VIEWPORT_READY',
-  VIEWPORT_RESIZE: 'VERIFIED_CLIENT_SDK_VIEWPORT_RESIZE',
-  USER_OPTED_OUT: 'VERIFIED_CLIENT_SDK_USER_OPTED_OUT',
-  FORM_SUBMISSION: 'VERIFIED_CLIENT_SDK_FORM_SUBMISSION',
-  FORM_SUBMISSION_ERROR: 'VERIFIED_CLIENT_SDK_FORM_SUBMISSION_ERROR',
-  INVALID_SESSION_KEY: 'VERIFIED_CLIENT_SDK_INVALID_SESSION_KEY',
-  SESSION_TIMEOUT: 'VERIFIED_CLIENT_SDK_SESSION_TIMEOUT',
+  VIEWPORT_READY: "VERIFIED_CLIENT_SDK_VIEWPORT_READY",
+  VIEWPORT_RESIZE: "VERIFIED_CLIENT_SDK_VIEWPORT_RESIZE",
+  USER_OPTED_OUT: "VERIFIED_CLIENT_SDK_USER_OPTED_OUT",
+  FORM_SUBMISSION: "VERIFIED_CLIENT_SDK_FORM_SUBMISSION",
+  FORM_SUBMISSION_ERROR: "VERIFIED_CLIENT_SDK_FORM_SUBMISSION_ERROR",
+  INVALID_SESSION_KEY: "VERIFIED_CLIENT_SDK_INVALID_SESSION_KEY",
+  SESSION_TIMEOUT: "VERIFIED_CLIENT_SDK_SESSION_TIMEOUT",
 };
 
 const RESULT_TYPES = {
-  USER_SHARED_CREDENTIALS: 'USER_SHARED_CREDENTIALS',
-  USER_OPTED_OUT: 'USER_OPTED_OUT',
+  USER_SHARED_CREDENTIALS: "USER_SHARED_CREDENTIALS",
+  USER_OPTED_OUT: "USER_OPTED_OUT",
 };
 
 const ERROR_REASONS = {
-  SESSION_TIMEOUT: 'SESSION_TIMEOUT',
-  INVALID_SESSION_KEY: 'INVALID_SESSION_KEY',
-  SHARE_CREDENTIALS_ERROR: 'SHARE_CREDENTIALS_ERROR',
+  SESSION_TIMEOUT: "SESSION_TIMEOUT",
+  INVALID_SESSION_KEY: "INVALID_SESSION_KEY",
+  SHARE_CREDENTIALS_ERROR: "SHARE_CREDENTIALS_ERROR",
 };
 
 // Define the props interface
 interface VerifiedWidgetProps {
   sessionKey?: string;
-  environment?: 'primary' | 'secondary' | 'custom';
+  environment?: "primary" | "secondary" | "custom";
   customUrl?: string; // Add customUrl prop
   onResult?: (result: any) => void;
   onError?: (error: any) => void;
@@ -88,10 +103,10 @@ interface VerifiedWidgetProps {
 const DEFAULT_CONTAINER_HEIGHT = 326;
 
 const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
-  (
+  function VerifiedWidget(
     {
       sessionKey,
-      environment = 'primary',
+      environment = "primary",
       customUrl,
       onResult,
       onError,
@@ -100,7 +115,7 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
       error = null,
     },
     ref
-  ) => {
+  ) {
     // Use refs for height management to avoid re-renders
     const webViewContainerRef = useRef<View>(null);
     const [loading, setLoading] = useState(true);
@@ -113,42 +128,45 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
     let origin;
 
     // Use customUrl when environment is 'custom' or when customUrl is provided
-    if (environment === 'custom' && customUrl) {
+    if (environment === "custom" && customUrl) {
       // Strip any trailing slashes from customUrl
-      origin = customUrl.replace(/\/$/, '');
+      origin = customUrl.replace(/\/$/, "");
     } else {
-      origin = VERIFIED_ORIGINS[environment] || VERIFIED_ORIGINS.production;
+      origin = VERIFIED_ORIGINS[environment] || VERIFIED_ORIGINS.primary;
     }
 
-    console.log('Environment:', environment);
-    console.log('Origin:', origin);
-    console.log('Custom URL:', customUrl);
+    console.log("Environment:", environment);
+    console.log("Origin:", origin);
+    console.log("Custom URL:", customUrl);
 
     // Always log values for debugging purposes
-    console.log('SessionKey available:', !!sessionKey);
+    console.log("SessionKey available:", !!sessionKey);
 
     // Construct the URL if possible, even with incomplete data for debugging
-    let urlString = '';
+    let urlString = "";
     try {
       if (origin) {
         const url = new URL(`${origin}/sdk/client`);
         if (sessionKey) {
-          url.searchParams.append('sessionKey', sessionKey);
+          url.searchParams.append("sessionKey", sessionKey);
         } else {
-          console.log('Warning: No session key provided');
+          console.log("Warning: No session key provided");
         }
         urlString = url.toString();
-        console.log('SDK URL:', urlString);
+        console.log("SDK URL:", urlString);
       } else {
-        console.log('Error: No valid origin to build URL');
+        console.log("Error: No valid origin to build URL");
       }
     } catch (e) {
-      console.error('Error building URL:', e);
+      console.error("Error building URL:", e);
     }
 
     // Log validation state
     if (!sessionKey || !origin) {
-      console.log('Missing required props:', !sessionKey ? 'sessionKey' : 'valid origin');
+      console.log(
+        "Missing required props:",
+        !sessionKey ? "sessionKey" : "valid origin"
+      );
     }
 
     // This script will be injected into the WebView to handle communication
@@ -193,7 +211,8 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
             break;
 
           case EVENT_TYPES.FORM_SUBMISSION_ERROR:
-            onError && onError({ reason: ERROR_REASONS.SHARE_CREDENTIALS_ERROR });
+            onError &&
+              onError({ reason: ERROR_REASONS.SHARE_CREDENTIALS_ERROR });
             break;
 
           case EVENT_TYPES.INVALID_SESSION_KEY:
@@ -207,7 +226,7 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
           // Handle viewport events if needed
           case EVENT_TYPES.VIEWPORT_READY:
           case EVENT_TYPES.VIEWPORT_RESIZE:
-            console.log('Viewport event:', message.type, message.data);
+            console.log("Viewport event:", message.type, message.data);
             const newHeight = message.data?.height;
             if (newHeight) {
               onViewportResize && onViewportResize(newHeight);
@@ -215,13 +234,13 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
             break;
         }
       } catch (error) {
-        console.error('Error parsing message from WebView:', error);
+        console.error("Error parsing message from WebView:", error);
       }
     };
 
     // Handle viewport resize messages from the WebView
     const onViewportResize = (height: number) => {
-      console.log('Viewport height changed to:', height);
+      console.log("Viewport height changed to:", height);
       if (height && height > 0 && webViewContainerRef.current) {
         // Update height ref
         heightRef.current = height;
@@ -244,14 +263,14 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
       const validateSession = () => {
         if (!mounted) return;
 
-        console.log('VerifiedWidget useEffect', sessionKey, error);
-        if (!sessionKey || typeof sessionKey !== 'string') {
-          console.error('Invalid session key:', sessionKey);
+        console.log("VerifiedWidget useEffect", sessionKey, error);
+        if (!sessionKey || typeof sessionKey !== "string") {
+          console.error("Invalid session key:", sessionKey);
           onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
         }
 
         if (error) {
-          console.error('Error:', error);
+          console.error("Error:", error);
           onError && onError({ reason: ERROR_REASONS.INVALID_SESSION_KEY });
         }
       };
@@ -287,9 +306,9 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
     // Return early if no session key is provided
     if (
       !sessionKey ||
-      typeof sessionKey !== 'string' ||
-      sessionKey.trim() === '' ||
-      !urlString.includes('sessionKey=')
+      typeof sessionKey !== "string" ||
+      sessionKey.trim() === "" ||
+      !urlString.includes("sessionKey=")
     ) {
       return (
         <View style={[styles.container, styles.errorContainer, style]}>
@@ -300,14 +319,14 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
 
     // Set user agent based on platform
     const userAgent = Platform.select({
-      ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+      ios: "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
       android:
-        'Mozilla/5.0 (Linux; Android 10; Android SDK built for x86) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.120 Mobile Safari/537.36',
+        "Mozilla/5.0 (Linux; Android 10; Android SDK built for x86) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.120 Mobile Safari/537.36",
       default: undefined,
     });
 
     // Validate URL before rendering WebView
-    if (!urlString || !urlString.startsWith('http')) {
+    if (!urlString || !urlString.startsWith("http")) {
       return (
         <View style={[styles.container, styles.errorContainer, style]}>
           <Text style={styles.errorText}>Error: Invalid URL configuration</Text>
@@ -325,7 +344,7 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
             ref={ref}
             source={{ uri: urlString }}
             style={styles.webview}
-            originWhitelist={['*']}
+            originWhitelist={["*"]}
             javaScriptEnabled={true}
             domStorageEnabled={true}
             injectedJavaScript={injectedJavaScript}
@@ -333,13 +352,15 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
             onLoadEnd={handleLoadEnd}
             onError={(syntheticEvent) => {
               const { nativeEvent } = syntheticEvent;
-              console.warn('WebView error:', nativeEvent);
-              onError && onError({ reason: 'WEBVIEW_LOAD_ERROR', details: nativeEvent });
+              console.warn("WebView error:", nativeEvent);
+              onError &&
+                onError({ reason: "WEBVIEW_LOAD_ERROR", details: nativeEvent });
             }}
             onHttpError={(syntheticEvent) => {
               const { nativeEvent } = syntheticEvent;
-              console.warn('WebView HTTP error:', nativeEvent);
-              onError && onError({ reason: 'WEBVIEW_HTTP_ERROR', details: nativeEvent });
+              console.warn("WebView HTTP error:", nativeEvent);
+              onError &&
+                onError({ reason: "WEBVIEW_HTTP_ERROR", details: nativeEvent });
             }}
             userAgent={userAgent}
             // Security settings
@@ -352,13 +373,15 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
             allowUniversalAccessFromFileURLs={false}
             allowFileAccessFromFileURLs={false}
             // Prevent navigation away from the Verified service
-            onShouldStartLoadWithRequest={request => {
+            onShouldStartLoadWithRequest={(request) => {
               try {
                 // Allow the initial load and same-origin navigation
                 const requestUrl = new URL(request.url);
-                return requestUrl.origin === origin || request.url === urlString;
+                return (
+                  requestUrl.origin === origin || request.url === urlString
+                );
               } catch (error) {
-                console.error('Error parsing URL:', error);
+                console.error("Error parsing URL:", error);
                 return false;
               }
             }}
@@ -372,43 +395,43 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
 
 const styles = StyleSheet.create({
   container: {
-    width: '100%',
+    width: "100%",
     maxWidth: 396, // Maximum width as in the web SDK
-    alignSelf: 'center',
-    position: 'relative',
-    backgroundColor: 'white',
+    alignSelf: "center",
+    position: "relative",
+    backgroundColor: "white",
     borderRadius: 8,
-    overflow: 'hidden',
+    overflow: "hidden",
     marginVertical: 16,
   },
   webview: {
     flex: 1,
-    backgroundColor: 'white',
+    backgroundColor: "white",
   },
   loadingContainer: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'white',
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "white",
     zIndex: 1,
   },
   loadingText: {
     marginTop: 16,
     fontSize: 14,
-    color: '#666',
+    color: "#666",
   },
   errorContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#ffebee',
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#ffebee",
   },
   errorText: {
-    color: '#d32f2f',
-    textAlign: 'center',
+    color: "#d32f2f",
+    textAlign: "center",
     padding: 16,
     fontSize: 14,
   },
