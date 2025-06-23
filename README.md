@@ -13,12 +13,14 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
 2. Set up environment variables
 
    Copy `.env.example` to `.env` and fill in the required values:
+
    ```bash
    cp .env.example .env
    ```
 
    Required variables:
-   - `EXPO_PUBLIC_VERIFIED_API_KEY`: Your Verified Inc API key for session generation (depends on the environment)
+
+   - `EXPO_PUBLIC_VERIFIED_API_KEY`: Your Verified Inc API key for session generation (depends on the environment). This is for demo purposes only and it should not be defined as environment variable in production.
 
 3. Start the app
 

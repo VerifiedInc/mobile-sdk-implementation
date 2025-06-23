@@ -1,10 +1,10 @@
-import DebugPanel from '@/components/DebugPanel';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
-import VerifiedWidget from '@/components/VerifiedWidget';
-import { FeatureEnvEnum, useSessionKey } from '@/hooks/useSessionKey';
-import { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import DebugPanel from "@/components/DebugPanel";
+import { ThemedText } from "@/components/ThemedText";
+import { ThemedView } from "@/components/ThemedView";
+import VerifiedWidget, { VERIFIED_ORIGINS } from "@/components/VerifiedWidget";
+import { FeatureEnvEnum, useSessionKey } from "@/hooks/useSessionKey";
+import { useEffect, useState } from "react";
+import { Alert, ScrollView, StyleSheet, TouchableOpacity } from "react-native";
 
 /**
  * VerifiedScreen - Main screen for the Verified 1-Click integration
@@ -25,13 +25,11 @@ export default function VerifiedScreen() {
     phoneNumber: string;
     customUrl: string;
   }>({
-    environment: FeatureEnvEnum.Primary,
-    phoneNumber: '',
-    customUrl: 'http://core-api.staging-verifiedinc.com/',
+    environment: FeatureEnvEnum.Secondary,
+    phoneNumber: "",
+    customUrl: "http://core-api.sandbox-verifiedinc.com",
   });
 
-  // API key from environment variables
-  const apiKey = process.env.EXPO_PUBLIC_VERIFIED_API_KEY;
   // Use the session key hook with autoInitialize set to false
   const {
     sessionKey,
@@ -41,7 +39,6 @@ export default function VerifiedScreen() {
     setPhoneNumber,
     setCustomUrl,
   } = useSessionKey({
-    apiKey, // Using API key from environment variables
     environment: debugOptions.environment,
     phoneNumber: debugOptions.phoneNumber,
     customUrl: debugOptions.customUrl,
@@ -86,14 +83,11 @@ export default function VerifiedScreen() {
    * Maps feature environments to their corresponding SDK environments
    */
   const getSdkUrl = () => {
-    // Handle custom URL case
-    if (debugOptions.environment === FeatureEnvEnum.Custom && debugOptions.customUrl) {
-      return debugOptions.customUrl;
-    }
-
     // For standard environments, we'll let the SDK handle the URLs
     // based on the environment passed to it
-    return undefined;
+    return (
+      VERIFIED_ORIGINS[debugOptions.environment] || VERIFIED_ORIGINS.primary
+    );
   };
 
   /**
@@ -103,14 +97,14 @@ export default function VerifiedScreen() {
   const getProperSdkEnvironment = (): string => {
     switch (debugOptions.environment) {
       case FeatureEnvEnum.Custom:
-        return 'custom';
+        return "custom";
       // Handle legacy values
       case FeatureEnvEnum.Primary:
-        return 'primary'; // Primary maps to local
+        return "primary"; // Primary maps to local
       case FeatureEnvEnum.Secondary:
-        return 'secondary'; // Secondary maps to dev
+        return "secondary"; // Secondary maps to dev
       default:
-        return 'primary'; // Default to local
+        return "primary"; // Default to local
     }
   };
 
@@ -121,12 +115,15 @@ export default function VerifiedScreen() {
   useEffect(() => {
     // Only attempt to retry if there's an error and we haven't exceeded retry limits
     if (error && retryCount < 3 && !isRetrying) {
-      console.log(`Error detected (attempt ${retryCount + 1}/3):`, error.message);
+      console.log(
+        `Error detected (attempt ${retryCount + 1}/3):`,
+        error.message
+      );
       setIsRetrying(true);
 
       // Add a delay before retrying to prevent rapid consecutive calls
       const timer = setTimeout(() => {
-        setRetryCount(prev => prev + 1);
+        setRetryCount((prev) => prev + 1);
         refreshSessionKey();
         setIsRetrying(false);
       }, 2000); // 2 second delay
@@ -140,16 +137,16 @@ export default function VerifiedScreen() {
    * Processes different result types and updates UI
    */
   const handleResult = (result: any) => {
-    console.log('Verified result:', result);
+    console.log("Verified result:", result);
 
-    if (result.type === 'USER_SHARED_CREDENTIALS') {
+    if (result.type === "USER_SHARED_CREDENTIALS") {
       const message = `Credentials shared successfully!\nIdentity UUID: ${result.identityUuid}`;
       setResult(message);
-      Alert.alert('Success', message);
-    } else if (result.type === 'USER_OPTED_OUT') {
-      const message = 'You opted out of sharing credentials';
+      Alert.alert("Success", message);
+    } else if (result.type === "USER_OPTED_OUT") {
+      const message = "You opted out of sharing credentials";
       setResult(message);
-      Alert.alert('Opted Out', message);
+      Alert.alert("Opted Out", message);
     }
   };
 
@@ -158,35 +155,39 @@ export default function VerifiedScreen() {
    * Maps error reasons to user-friendly messages
    */
   const handleError = (error: any) => {
-    console.error('Verified error:', error);
-    let errorMessage = 'An unknown error occurred';
+    console.error("Verified error:", error);
+    let errorMessage = "An unknown error occurred";
 
     switch (error.reason) {
-      case 'INVALID_SESSION_KEY':
-        errorMessage = 'The session key is invalid';
+      case "INVALID_SESSION_KEY":
+        errorMessage = "The session key is invalid";
         break;
-      case 'SESSION_TIMEOUT':
-        errorMessage = 'The session timed out';
+      case "SESSION_TIMEOUT":
+        errorMessage = "The session timed out";
         break;
-      case 'SHARE_CREDENTIALS_ERROR':
-        errorMessage = 'Error sharing credentials';
+      case "SHARE_CREDENTIALS_ERROR":
+        errorMessage = "Error sharing credentials";
         break;
     }
 
     setResult(`Error: ${errorMessage}`);
-    Alert.alert('Error', errorMessage);
+    Alert.alert("Error", errorMessage);
   };
 
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 50 }}>
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={{ paddingBottom: 50 }}
+    >
       <ThemedView style={styles.container}>
         <ThemedText type="title" style={styles.title}>
           Verified 1-Click Integration
         </ThemedText>
 
         <ThemedText style={styles.description}>
-          This screen demonstrates the integration of Verified's 1-Click service in a React Native
-          app. The service allows users to securely share their credentials with just one click.
+          This screen demonstrates the integration of Verified's 1-Click service
+          in a React Native app. The service allows users to securely share
+          their credentials with just one click.
         </ThemedText>
 
         {/* Debug Panel */}
@@ -199,15 +200,20 @@ export default function VerifiedScreen() {
               <ThemedText type="subtitle">Status:</ThemedText>
               <ThemedText>
                 {isLoading || isRetrying
-                  ? 'Initializing Verified SDK...'
+                  ? "Initializing Verified SDK..."
                   : error
-                    ? `Error: ${error.message} ${retryCount >= 3 ? '(Retry limit reached)' : ''}`
-                    : sessionKey
-                      ? 'Session key generated successfully'
-                      : 'Waiting for session key...'}
+                  ? `Error: ${error.message} ${
+                      retryCount >= 3 ? "(Retry limit reached)" : ""
+                    }`
+                  : sessionKey
+                  ? "Session key generated successfully"
+                  : "Waiting for session key..."}
               </ThemedText>
               {error && retryCount >= 3 && (
-                <TouchableOpacity style={styles.retryButton} onPress={handleRefresh}>
+                <TouchableOpacity
+                  style={styles.retryButton}
+                  onPress={handleRefresh}
+                >
                   <ThemedText style={styles.buttonText}>Retry</ThemedText>
                 </TouchableOpacity>
               )}
@@ -221,7 +227,9 @@ export default function VerifiedScreen() {
                 <ThemedText>Custom URL: {debugOptions.customUrl}</ThemedText>
               )}
               {debugOptions.phoneNumber && (
-                <ThemedText>Phone Number: {debugOptions.phoneNumber}</ThemedText>
+                <ThemedText>
+                  Phone Number: {debugOptions.phoneNumber}
+                </ThemedText>
               )}
             </ThemedView>
 
@@ -243,7 +251,12 @@ export default function VerifiedScreen() {
                 </ThemedText>
                 <VerifiedWidget
                   sessionKey={sessionKey}
-                  environment={getProperSdkEnvironment() as 'primary' | 'secondary' | 'custom'}
+                  environment={
+                    getProperSdkEnvironment() as
+                      | "primary"
+                      | "secondary"
+                      | "custom"
+                  }
                   customUrl={getSdkUrl()}
                   onResult={handleResult}
                   onError={handleError}
@@ -276,7 +289,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   sessionContent: {
-    width: '100%',
+    width: "100%",
   },
   sdkWrapper: {
     marginBottom: 24,
@@ -285,73 +298,73 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   title: {
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: 16,
   },
   description: {
     marginBottom: 24,
-    textAlign: 'center',
+    textAlign: "center",
   },
   statusContainer: {
     marginBottom: 24,
     padding: 16,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: "#f5f5f5",
     borderRadius: 8,
   },
   debugInfoContainer: {
     marginBottom: 24,
     padding: 16,
-    backgroundColor: '#e3f2fd',
+    backgroundColor: "#e3f2fd",
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#bbdefb',
+    borderColor: "#bbdefb",
   },
   sessionKeyContainer: {
     marginBottom: 24,
     padding: 16,
-    backgroundColor: '#e8f5e9',
+    backgroundColor: "#e8f5e9",
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#c8e6c9',
+    borderColor: "#c8e6c9",
   },
   sessionKeyText: {
-    fontFamily: 'monospace',
+    fontFamily: "monospace",
     fontSize: 14,
     marginTop: 8,
     padding: 8,
-    backgroundColor: '#f1f8e9',
+    backgroundColor: "#f1f8e9",
     borderRadius: 4,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   retryButton: {
-    backgroundColor: '#2196F3',
+    backgroundColor: "#2196F3",
     padding: 12,
     borderRadius: 4,
-    alignItems: 'center',
+    alignItems: "center",
     marginTop: 16,
   },
   buttonText: {
-    color: 'white',
-    fontWeight: 'bold',
+    color: "white",
+    fontWeight: "bold",
   },
   verifiedContainer: {
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: "#ddd",
     borderRadius: 8,
     marginBottom: 24,
-    overflow: 'hidden',
+    overflow: "hidden",
     height: 350, // Set reasonable height for SDK
   },
   resultContainer: {
     marginTop: 24,
     padding: 16,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: "#f5f5f5",
     borderRadius: 8,
   },
   note: {
     marginTop: 24,
     fontSize: 12,
-    fontStyle: 'italic',
-    textAlign: 'center',
+    fontStyle: "italic",
+    textAlign: "center",
   },
 });
