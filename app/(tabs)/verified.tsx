@@ -3,6 +3,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import VerifiedWidget, { VERIFIED_ORIGINS } from "@/components/VerifiedWidget";
 import { FeatureEnvEnum, useSessionKey } from "@/hooks/useSessionKey";
+import { SdkError, SdkResult } from "@verifiedinc-public/client-sdk";
 import { useEffect, useState } from "react";
 import { Alert, ScrollView, StyleSheet, TouchableOpacity } from "react-native";
 
@@ -13,7 +14,8 @@ import { Alert, ScrollView, StyleSheet, TouchableOpacity } from "react-native";
  */
 export default function VerifiedScreen() {
   // State management
-  const [result, setResult] = useState<string | null>(null);
+  const [result, setResult] = useState<SdkResult | null>(null);
+  const [resultError, setResultError] = useState<SdkError | null>(null);
   const [retryCount, setRetryCount] = useState<number>(0);
   const [isRetrying, setIsRetrying] = useState<boolean>(false);
   const [sessionStarted, setSessionStarted] = useState<boolean>(false);
@@ -136,17 +138,21 @@ export default function VerifiedScreen() {
    * Handles the result returned from the Verified SDK
    * Processes different result types and updates UI
    */
-  const handleResult = (result: any) => {
+  const handleResult = (result: SdkResult) => {
     console.log("Verified result:", result);
 
     if (result.type === "USER_SHARED_CREDENTIALS") {
       const message = `Credentials shared successfully!\nIdentity UUID: ${result.identityUuid}`;
-      setResult(message);
+      setResult(result);
       Alert.alert("Success", message);
     } else if (result.type === "USER_OPTED_OUT") {
       const message = "You opted out of sharing credentials";
-      setResult(message);
+      setResult(result);
       Alert.alert("Opted Out", message);
+    } else {
+      const message = `Result type: ${result.type}`;
+      setResult(result);
+      Alert.alert("Result", message);
     }
   };
 
@@ -169,8 +175,7 @@ export default function VerifiedScreen() {
         errorMessage = "Error sharing credentials";
         break;
     }
-
-    setResult(`Error: ${errorMessage}`);
+    setResultError(error);
     Alert.alert("Error", errorMessage);
   };
 
@@ -270,7 +275,31 @@ export default function VerifiedScreen() {
             {result && (
               <ThemedView style={styles.resultContainer}>
                 <ThemedText type="subtitle">Result:</ThemedText>
-                <ThemedText>{result}</ThemedText>
+                <ThemedText type="legend">Type: {result.type}</ThemedText>
+                <ThemedText type="legend">Step: {result.step}</ThemedText>
+                <ThemedText type="legend">
+                  Identity UUID: {result.identityUuid}
+                </ThemedText>
+                <ThemedText type="legend">Phone: {result.phone}</ThemedText>
+                <ThemedText type="legend">
+                  Birth Date: {result.birthDate}
+                </ThemedText>
+                <ThemedText type="legend">
+                  Birth Date Mismatched: {result.birthDateMismatched}
+                </ThemedText>
+                <ThemedText type="legend">SSN4: {result.ssn4}</ThemedText>
+                <ThemedText type="legend">
+                  SSN4 Mismatched: {result.ssn4Mismatched}
+                </ThemedText>
+                <ThemedText type="legend">
+                  Redirect URL: {result.redirectUrl}
+                </ThemedText>
+              </ThemedView>
+            )}
+            {resultError && (
+              <ThemedView style={styles.resultContainer}>
+                <ThemedText type="subtitle">Result Error:</ThemedText>
+                <ThemedText>{resultError.reason}</ThemedText>
               </ThemedView>
             )}
           </ThemedView>
