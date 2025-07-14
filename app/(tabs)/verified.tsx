@@ -3,7 +3,11 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import VerifiedWidget, { VERIFIED_ORIGINS } from "@/components/VerifiedWidget";
 import { FeatureEnvEnum, useSessionKey } from "@/hooks/useSessionKey";
-import { SdkError, SdkResult } from "@verifiedinc-public/client-sdk";
+import {
+  SdkError,
+  SdkErrorReasons,
+  SdkResult,
+} from "@verifiedinc-public/client-sdk";
 import { useEffect, useState } from "react";
 import { Alert, ScrollView, StyleSheet, TouchableOpacity } from "react-native";
 
@@ -160,18 +164,18 @@ export default function VerifiedScreen() {
    * Handles errors returned from the Verified SDK
    * Maps error reasons to user-friendly messages
    */
-  const handleError = (error: any) => {
+  const handleError = (error: SdkError) => {
     console.error("Verified error:", error);
     let errorMessage = "An unknown error occurred";
 
     switch (error.reason) {
-      case "INVALID_SESSION_KEY":
+      case SdkErrorReasons.INVALID_SESSION_KEY:
         errorMessage = "The session key is invalid";
         break;
-      case "SESSION_TIMEOUT":
+      case SdkErrorReasons.SESSION_TIMEOUT:
         errorMessage = "The session timed out";
         break;
-      case "SHARE_CREDENTIALS_ERROR":
+      case SdkErrorReasons.SHARE_CREDENTIALS_ERROR:
         errorMessage = "Error sharing credentials";
         break;
     }
