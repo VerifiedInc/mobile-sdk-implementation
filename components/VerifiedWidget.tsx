@@ -3,6 +3,7 @@
  * through a WebView. It handles session management, resizing, and communication with the
  * Verified SDK.
  */
+import { SdkResult } from "@verifiedinc-public/client-sdk";
 import React, {
   Component,
   forwardRef,
@@ -63,12 +64,18 @@ export const VERIFIED_ORIGINS = {
   custom: "",
 };
 
-const EVENT_SOURCE = "Verified.Client";
+const EVENT_SOURCE = "Verified.Client@1.3.0";
 
 const EVENT_TYPES = {
   VIEWPORT_READY: "VERIFIED_CLIENT_SDK_VIEWPORT_READY",
   VIEWPORT_RESIZE: "VERIFIED_CLIENT_SDK_VIEWPORT_RESIZE",
   USER_OPTED_OUT: "VERIFIED_CLIENT_SDK_USER_OPTED_OUT",
+  NO_CREDENTIALS_FOUND: "VERIFIED_CLIENT_SDK_NO_CREDENTIALS_FOUND",
+  RISK_SCORE_TOO_HIGH: "VERIFIED_CLIENT_SDK_RISK_SCORE_TOO_HIGH",
+  MAX_INPUT_ATTEMPTS_EXCEEDED:
+    "VERIFIED_CLIENT_SDK_MAX_INPUT_ATTEMPTS_EXCEEDED",
+  MAX_VERIFICATION_CODE_ATTEMPTS_EXCEEDED:
+    "VERIFIED_CLIENT_SDK_MAX_VERIFICATION_CODE_ATTEMPTS_EXCEEDED",
   FORM_SUBMISSION: "VERIFIED_CLIENT_SDK_FORM_SUBMISSION",
   FORM_SUBMISSION_ERROR: "VERIFIED_CLIENT_SDK_FORM_SUBMISSION_ERROR",
   INVALID_SESSION_KEY: "VERIFIED_CLIENT_SDK_INVALID_SESSION_KEY",
@@ -78,7 +85,12 @@ const EVENT_TYPES = {
 const RESULT_TYPES = {
   USER_SHARED_CREDENTIALS: "USER_SHARED_CREDENTIALS",
   USER_OPTED_OUT: "USER_OPTED_OUT",
-};
+  NO_CREDENTIALS_FOUND: "NO_CREDENTIALS_FOUND",
+  RISK_SCORE_TOO_HIGH: "RISK_SCORE_TOO_HIGH",
+  MAX_INPUT_ATTEMPTS_EXCEEDED: "MAX_INPUT_ATTEMPTS_EXCEEDED",
+  MAX_VERIFICATION_CODE_ATTEMPTS_EXCEEDED:
+    "MAX_VERIFICATION_CODE_ATTEMPTS_EXCEEDED",
+} as const;
 
 const ERROR_REASONS = {
   SESSION_TIMEOUT: "SESSION_TIMEOUT",
@@ -91,7 +103,7 @@ interface VerifiedWidgetProps {
   sessionKey?: string;
   environment?: "primary" | "secondary" | "custom";
   customUrl?: string; // Add customUrl prop
-  onResult?: (result: any) => void;
+  onResult?: (result: SdkResult) => void;
   onError?: (error: any) => void;
   style?: any;
   isLoading?: boolean;
@@ -196,18 +208,56 @@ const VerifiedWidget = forwardRef<WebView, VerifiedWidgetProps>(
           return;
         }
 
+        const data = {
+          identityUuid: message.data?.identityUuid,
+          redirectUrl: message.data?.redirectUrl,
+          birthDate: message.data?.birthDate,
+          birthDateMismatched: message.data?.birthDateMismatched,
+          phone: message.data?.phone,
+          ssn4: message.data?.ssn4,
+          ssn4Mismatched: message.data?.ssn4Mismatched,
+          step: message.data?.step,
+        };
+
         // Handle different event types
         switch (message.type) {
-          case EVENT_TYPES.USER_OPTED_OUT:
-            onResult && onResult({ type: RESULT_TYPES.USER_OPTED_OUT });
-            break;
-
           case EVENT_TYPES.FORM_SUBMISSION:
             onResult &&
               onResult({
                 type: RESULT_TYPES.USER_SHARED_CREDENTIALS,
-                identityUuid: message.data?.identityUuid,
+                ...data,
               });
+            break;
+
+          case EVENT_TYPES.USER_OPTED_OUT:
+            onResult?.({
+              type: RESULT_TYPES.USER_OPTED_OUT,
+              ...data,
+            });
+            break;
+          case EVENT_TYPES.RISK_SCORE_TOO_HIGH:
+            onResult?.({
+              type: RESULT_TYPES.RISK_SCORE_TOO_HIGH,
+              ...data,
+            });
+            break;
+          case EVENT_TYPES.MAX_VERIFICATION_CODE_ATTEMPTS_EXCEEDED:
+            onResult?.({
+              type: RESULT_TYPES.MAX_VERIFICATION_CODE_ATTEMPTS_EXCEEDED,
+              ...data,
+            });
+            break;
+          case EVENT_TYPES.MAX_INPUT_ATTEMPTS_EXCEEDED:
+            onResult?.({
+              type: RESULT_TYPES.MAX_INPUT_ATTEMPTS_EXCEEDED,
+              ...data,
+            });
+            break;
+          case EVENT_TYPES.NO_CREDENTIALS_FOUND:
+            onResult?.({
+              type: RESULT_TYPES.NO_CREDENTIALS_FOUND,
+              ...data,
+            });
             break;
 
           case EVENT_TYPES.FORM_SUBMISSION_ERROR:
